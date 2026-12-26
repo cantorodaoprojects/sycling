@@ -57,7 +57,7 @@ public sealed record Punto
 /// <summary>Union de dos puntos consecutivos.</summary>
 public sealed record Tramo(
     double InicioM, double LongitudM, double PendientePct,
-    double Rumbo, double Giro, TipoCarretera Carretera);
+    double Rumbo, double Giro, TipoCarretera Carretera, double AltitudInicio);
 
 /// <summary>Lo que decide el jugador.</summary>
 public sealed record Controles(
