@@ -22,6 +22,10 @@ public sealed record Ciclista
     public required double PesoKg { get; init; }
     public required Atributos Atributos { get; init; }
     public required Bicicleta Bicicleta { get; init; }
+    /// <summary>Estado de forma, 0-100. 50 es lo normal.</summary>
+    public int Forma { get; init; } = 50;
+    /// <summary>Temperatura a la que mejor rinde.</summary>
+    public double TemperaturaIdeal { get; init; } = 20;
 }
 
 public sealed record Bicicleta

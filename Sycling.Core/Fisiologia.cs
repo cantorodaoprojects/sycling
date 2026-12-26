@@ -3,7 +3,7 @@ namespace Sycling.Core;
 /// <summary>Capacidades del ciclista. Todos los numeros son de partida, para ajustar.</summary>
 public static class Fisiologia
 {
-    private static readonly double[] PorcentajeFtp = [0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 1.05, 1.25, 1.60];
+    private static readonly double[] PorcentajeFtp = [0.45, 0.55, 0.65, 0.75, 0.85, 0.95, 1.05, 1.30, 1.90];
 
     public const double CadenciaLimite = 130;   // por encima no se puede pedalear
 

@@ -1,5 +1,6 @@
 {
   "nombre": "Etapa 2: media montaña",
+  "temperatura": 18, "region": "León", "mes": 6,
   "viento": { "velocidad": 15, "direccion": 0 },
   "puntos": [
     { "x": 0, "y": 0, "altitud": 850, "carretera": 3 },

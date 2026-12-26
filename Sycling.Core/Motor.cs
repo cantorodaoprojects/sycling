@@ -30,7 +30,9 @@ public sealed class Motor
 
         var e = Estado;
         var t = TramoActual;
-        double ftp = Fisiologia.Ftp(_ciclista, t.PendientePct, e.TrabajoJ);
+        double ftpBase = Fisiologia.Ftp(_ciclista, t.PendientePct, e.TrabajoJ);
+        double animo = Motivacion.Factor(_ciclista, _etapa);
+        double ftp = ftpBase * animo;
         double desarrollo = _ciclista.Bicicleta.Desarrollo(k.Plato, k.Pinon);
         double cadencia = e.VelocidadMs / desarrollo * 60;
 
@@ -39,13 +41,13 @@ public sealed class Motor
         {
             double factor = Fisiologia.FactorCadencia(cadencia, k);
             penalizacion = 1 + 0.5 * (1 - factor);   // pedalear mal cansa mas
-            potencia = Fisiologia.PotenciaPedida(_ciclista, k, ftp, e.ReservaJ) * factor;
+            potencia = Fisiologia.PotenciaPedida(_ciclista, k, ftpBase, e.ReservaJ) * animo * factor;
             if (e.ReservaJ <= 0) potencia = Math.Min(potencia, ftp / penalizacion);
         }
         else cadencia = 0;   // va lanzado: rueda libre
 
         // Las piernas tardan en responder: cadencia y potencia cambian poco a poco.
-        double suave = Math.Min(1, dt / 0.8);
+        double suave = Math.Min(1, dt / 1.5);
         cadencia = e.CadenciaRpm + (cadencia - e.CadenciaRpm) * suave;
         potencia = e.PotenciaW + (potencia - e.PotenciaW) * suave;
         double coste = potencia * penalizacion;

@@ -18,6 +18,8 @@ public static class Carga
     public static Etapa Etapa(string json)
     {
         var e = Leer<Etapa>(json);
+        Exigir(e.Temperatura is >= -10 and <= 50, "Temperatura: de -10 a 50 grados.");
+        Exigir(e.Mes is >= 1 and <= 12, "El mes va de 1 a 12.");
         Exigir(e.Puntos.Length >= 2, "La etapa necesita al menos dos puntos.");
         Exigir(e.Viento.Velocidad is >= 0 and <= 150, "Velocidad del viento: de 0 a 150 km/h.");
         Exigir(e.Viento.Direccion is >= 0 and < 360, "Direccion del viento: de 0 a 359 grados.");
@@ -57,6 +59,8 @@ public static class Carga
         var a = c.Atributos;
         int[] valores = [a.Escalador, a.Rodador, a.Sprint, a.Energia, a.Resistencia, a.Habilidad, a.Recuperacion];
         Exigir(valores.All(v => v is >= 0 and <= 100), "Los atributos van de 0 a 100.");
+        Exigir(c.Forma is >= 0 and <= 100, "La forma va de 0 a 100.");
+        Exigir(c.TemperaturaIdeal is >= -10 and <= 50, "Temperatura ideal: de -10 a 50 grados.");
         Exigir(c.PesoKg is >= 40 and <= 120, "Peso del ciclista: de 40 a 120 kg.");
         Exigir(c.Bicicleta.PesoKg is >= 5 and <= 20, "Peso de la bici: de 5 a 20 kg.");
         Exigir(c.Bicicleta.Platos.Length > 0 && c.Bicicleta.Platos.All(d => d > 0), "Platos no validos.");

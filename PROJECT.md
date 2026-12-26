@@ -50,7 +50,7 @@ La intensidad es el esfuerzo pedido, como % de la potencia umbral (FTP) del cicl
 
 | Nivel | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| % FTP | 45 | 55 | 65 | 75 | 85 | 95 | 105 | 125 | 160 | máximo |
+| % FTP | 45 | 55 | 65 | 75 | 85 | 95 | 105 | 130 | 190 | máximo |
 
 La potencia real puede ser menor que la pedida por fatiga, energía agotada o cadencia inadecuada.
 
@@ -163,12 +163,28 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
 - Cada paso en su rama (`paso-2-fisica`), con commits pequeños.
 - Al terminar: `git merge --no-ff`, etiqueta (`v0.0.2`, `v0.0.3`...) y borrar la rama. `v0.1.0` cuando se pueda terminar una etapa en el juego.
 
-## 7. Ideas para la 0.2 (antes de la IA y los rivales)
+## 7. Versión 0.2: correr contra otros
 
-- **Motivación:** pequeño plus o lastre, nunca decisivo, según:
-  - época del año y clima (cada ciclista rinde mejor o peor con calor o frío; Induráin iba bien con calor),
-  - región por la que pasa la etapa (la etapa tendría región y clima),
-  - estado de forma (calculado, no aleatorio).
-- **Balance de energía:** el salto de intensidad 9 a 10 es demasiado brusco.
-- **Transiciones:** primera versión hecha en la 0.1 (cadencia, potencia y frenada progresivas); afinar.
-- **Curvas:** quizá demasiado rápidas; revisar.
+8 equipos de 6 corredores; el jugador maneja uno. Etiquetas `v0.1.x` por paso y `v0.2.0` al cerrar.
+
+- [x] **1. Afinar la base:** energía, transiciones, curvas y motivación.
+- [ ] **2. Base de datos (SQLite):** equipos, ciclistas, etapas y carreras; importar los JSON.
+- [ ] **3. Menú principal:** carrera por etapas, opciones (resolución, música) y salir. Carrera profesional, desactivada.
+- [ ] **4. Pelotón:** corredores en carretera y rebufo según la posición.
+- [ ] **5. Vista de carrera (2D):** pelotón, grupos, distancias y tu corredor.
+- [ ] **6. IA de rivales:** ritmo, relevos, ataques, sprint y ahorro.
+- [ ] **7. Carrera por etapas:** selección, recuperación, clasificaciones y exportación.
+
+### Colocación en el grupo (paso 4)
+
+- El jugador elige cabeza, medio o cola, y si da relevos o va a rueda.
+- Mientras cambia de sitio se ignoran su intensidad y desarrollo: el juego usa lo necesario, calcula vatios y gasta energía. Si no le alcanza, no llega.
+- A rueda se sigue el ritmo automáticamente; si va demasiado exigido, se descuelga. Dando relevos manda su intensidad.
+
+### Motivación
+
+Multiplica la potencia entre 0,95 y 1,04 según la forma del ciclista y la diferencia entre la temperatura de la etapa y su temperatura ideal.
+
+## 8. Para la 0.3 y después
+
+Editor completo de la base de datos, calendario, órdenes de equipo, mejores gráficos o 3D y carrera profesional.
