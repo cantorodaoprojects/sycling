@@ -1,0 +1,19 @@
+{
+  "nombre": "Etapa 3: montaña",
+  "viento": { "velocidad": 12, "direccion": 315 },
+  "puntos": [
+    { "x": 0, "y": 0, "altitud": 900, "carretera": 3 },
+    { "x": 6000, "y": 0, "altitud": 930, "carretera": 2 },
+    { "x": 6000, "y": 5000, "altitud": 1255, "carretera": 1 },
+    { "x": 8121, "y": 7121, "altitud": 1495, "carretera": 1 },
+    { "x": 8616, "y": 6626, "altitud": 1453, "carretera": 1 },
+    { "x": 9111, "y": 7121, "altitud": 1411, "carretera": 1 },
+    { "x": 9606, "y": 6626, "altitud": 1369, "carretera": 1 },
+    { "x": 10101, "y": 7121, "altitud": 1327, "carretera": 2 },
+    { "x": 14101, "y": 7121, "altitud": 1127, "carretera": 3 },
+    { "x": 19101, "y": 7121, "altitud": 1142, "carretera": 1 },
+    { "x": 19101, "y": 11121, "altitud": 1422, "carretera": 1 },
+    { "x": 16503, "y": 12621, "altitud": 1692, "carretera": 1 },
+    { "x": 16503, "y": 14621, "altitud": 1842, "carretera": 1 }
+  ]
+}
