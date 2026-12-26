@@ -12,6 +12,7 @@ public static class Carga
         PropertyNameCaseInsensitive = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectNullableAnnotations = true,
+        Converters = { new JsonStringEnumConverter<Postura>(), new JsonStringEnumConverter<Rebufo>() },
     };
 
     public static Etapa Etapa(string json)
@@ -33,6 +34,21 @@ public static class Carga
         foreach (var (t, i) in e.Tramos().Select((t, i) => (t, i)))
             Exigir(Math.Abs(t.PendientePct) <= 25, $"Tramo {i + 1}: pendiente de {t.PendientePct:F1} %, maximo 25 %.");
         return e;
+    }
+
+    public static Plan Plan(string json)
+    {
+        var plan = Leer<Plan>(json);
+        Exigir(plan.Ordenes.Length > 0 && plan.Ordenes.All(o => o is not null), "El plan no tiene ordenes.");
+        Exigir(plan.Ordenes[0].DesdeKm == 0, "La primera orden debe empezar en el km 0.");
+        for (int i = 0; i < plan.Ordenes.Length; i++)
+        {
+            var o = plan.Ordenes[i];
+            Exigir(o.Intensidad is >= 1 and <= 10, $"Orden {i + 1}: la intensidad va de 1 a 10.");
+            Exigir(Enum.IsDefined(o.Postura) && Enum.IsDefined(o.Rebufo), $"Orden {i + 1}: postura o rebufo no validos.");
+            Exigir(i == 0 || o.DesdeKm > plan.Ordenes[i - 1].DesdeKm, $"Orden {i + 1}: los km deben ir en aumento.");
+        }
+        return plan;
     }
 
     public static Ciclista Ciclista(string json)

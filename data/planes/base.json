@@ -1,0 +1,9 @@
+{
+  "ordenes": [
+    { "desdeKm": 0,    "intensidad": 5 },
+    { "desdeKm": 10,   "intensidad": 6, "plato": 54, "pinon": 19 },
+    { "desdeKm": 15.9, "intensidad": 3, "postura": "Acoplado" },
+    { "desdeKm": 19.8, "intensidad": 6 },
+    { "desdeKm": 22.5, "intensidad": 10, "postura": "DePie" }
+  ]
+}

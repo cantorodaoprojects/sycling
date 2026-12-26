@@ -124,6 +124,10 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
 - Las etapas de prueba las genera Claude.
 - De cada par de puntos salen la distancia, la pendiente y el giro respecto al tramo anterior.
 
+### 3.10 Planes de carrera (simulador de consola)
+
+`data/planes/*.json`: lista de órdenes, cada una válida desde su `desdeKm`, con `intensidad`, `postura`, `rebufo` y, si se quiere, `plato` y `pinon`. Sin ellos, el simulador elige la marcha para mantener la cadencia (solo en el simulador, no en el juego).
+
 ## 4. Pasos de desarrollo
 
 - [x] **0. Preparación.** Instalar .NET 10, Godot 4.8 .NET y Git; crear la estructura (`game/` se crea en el paso 5).
@@ -132,7 +136,7 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
   *Hecho cuando:* se cargan desde JSON y se rechazan datos erróneos.
 - [x] **2. Física.** Velocidad a partir de potencia, pendiente y postura, con paso de tiempo fijo.
   *Hecho cuando:* con 250 W, 78 kg totales y sentado salen unos 37 km/h en llano y 13 km/h al 8 % sin viento, y el viento de cara y de cola cambian el resultado según el rumbo.
-- [ ] **3. Fisiología.** Intensidad, cadencia, W', fatiga y pulsaciones.
+- [x] **3. Fisiología.** Intensidad, cadencia, W', fatiga y pulsaciones.
   *Hecho cuando:* un sprint vacía la reserva y después se recupera.
 - [ ] **4. Simulador de consola.** Recorrer una etapa con órdenes fijas y exportar CSV.
   *Hecho cuando:* los tiempos y las gráficas resultan creíbles.
