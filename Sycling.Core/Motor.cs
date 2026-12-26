@@ -34,16 +34,21 @@ public sealed class Motor
         double desarrollo = _ciclista.Bicicleta.Desarrollo(k.Plato, k.Pinon);
         double cadencia = e.VelocidadMs / desarrollo * 60;
 
-        double potencia = 0, coste = 0;
+        double potencia = 0, penalizacion = 1;
         if (cadencia <= Fisiologia.CadenciaLimite)
         {
             double factor = Fisiologia.FactorCadencia(cadencia, k);
-            double penalizacion = 1 + 0.5 * (1 - factor);   // pedalear mal cansa mas
+            penalizacion = 1 + 0.5 * (1 - factor);   // pedalear mal cansa mas
             potencia = Fisiologia.PotenciaPedida(_ciclista, k, ftp, e.ReservaJ) * factor;
             if (e.ReservaJ <= 0) potencia = Math.Min(potencia, ftp / penalizacion);
-            coste = potencia * penalizacion;
         }
         else cadencia = 0;   // va lanzado: rueda libre
+
+        // Las piernas tardan en responder: cadencia y potencia cambian poco a poco.
+        double suave = Math.Min(1, dt / 0.8);
+        cadencia = e.CadenciaRpm + (cadencia - e.CadenciaRpm) * suave;
+        potencia = e.PotenciaW + (potencia - e.PotenciaW) * suave;
+        double coste = potencia * penalizacion;
 
         var condiciones = new Condiciones(
             _ciclista.PesoKg + _ciclista.Bicicleta.PesoKg, t.PendientePct, t.Carretera,
@@ -52,7 +57,12 @@ public sealed class Motor
         double v = Fisica.Avanzar(e.VelocidadMs, potencia, condiciones, dt);
         double limite = Curvas.Limite(_curvas, e.DistanciaM, t.PendientePct, _ciclista.Atributos.Habilidad);
         bool frenando = v > limite;
-        if (frenando) (v, potencia, coste, cadencia) = (limite, 0, 0, 0);
+        if (frenando)
+        {
+            // Frenada progresiva tambien cuando el limite cambia de golpe.
+            v = Math.Max(limite, e.VelocidadMs - 5 * dt);
+            (potencia, coste, cadencia) = (e.PotenciaW * (1 - suave), 0, e.CadenciaRpm * (1 - suave));
+        }
 
         double maxima = Fisiologia.ReservaMaxima(_ciclista);
         double reserva = coste > ftp

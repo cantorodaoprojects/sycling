@@ -147,8 +147,8 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
 - [x] **5. Interfaz mínima.** Controles, datos en pantalla y atajos de teclado.
   *Hecho cuando:* se puede pedalear y cambiar de marcha en tiempo real.
 - [x] **6. Dibujo de la etapa.** Perfil, posición, pendiente actual y próxima.
-- [ ] **7. Curvas y descensos.** Límite de velocidad según radio y habilidad.
-- [ ] **8. Ajuste y cierre.** Tres etapas (llana, media montaña, montaña), pantalla de resultados y ejecutable para Windows.
+- [x] **7. Curvas y descensos.** Límite de velocidad según radio y habilidad.
+- [x] **8. Ajuste y cierre.** Tres etapas (llana, media montaña, montaña), pantalla de resultados y ejecutable para Windows.
 
 ## 5. Decisiones
 
@@ -170,4 +170,5 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
   - región por la que pasa la etapa (la etapa tendría región y clima),
   - estado de forma (calculado, no aleatorio).
 - **Balance de energía:** el salto de intensidad 9 a 10 es demasiado brusco.
-- **Cambio de marcha progresivo:** al cambiar de plato la cadencia no debe saltar de golpe.
+- **Transiciones:** primera versión hecha en la 0.1 (cadencia, potencia y frenada progresivas); afinar.
+- **Curvas:** quizá demasiado rápidas; revisar.

@@ -18,6 +18,9 @@ public partial class Principal : Control
     private IReadOnlyList<Tramo> _tramos = null!;
     private Motor _motor = null!;
     private Mando _mando = null!;
+    private Resumen _resumen = null!;
+    private PanelContainer _resultados = null!;
+    private Label _textoResultados = null!;
     private ProgressBar _reserva = null!;
     private Label _aviso = null!;
     private Grafico _etapaEntera = null!;
@@ -87,10 +90,26 @@ public partial class Principal : Control
         Boton(botones, "Reiniciar (Intro)", Key.Enter);
         Boton(botones, "Otra etapa (E)", Key.E);
 
+        // Panel de resultados, centrado y oculto hasta llegar a meta.
+        var centro = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
+        centro.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        AddChild(centro);
+        _resultados = new PanelContainer();
+        _resultados.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.05f, 0.06f, 0.09f, 0.97f),
+            ContentMarginLeft = 40, ContentMarginRight = 40, ContentMarginTop = 30, ContentMarginBottom = 30,
+        });
+        _textoResultados = Texto("", 24);
+        _resultados.AddChild(_textoResultados);
+        centro.AddChild(_resultados);
+
         Reiniciar();
     }
 
-    private static string Datos => ProjectSettings.GlobalizePath("res://").PathJoin("../data");
+    private static string Datos => OS.HasFeature("editor")
+        ? ProjectSettings.GlobalizePath("res://").PathJoin("../data")
+        : OS.GetExecutablePath().GetBaseDir().PathJoin("data");
 
     private bool CargarDatos()
     {
@@ -98,8 +117,7 @@ public partial class Principal : Control
         {
             if (_ficheros.Length == 0)
             {
-                _ficheros = Directory.GetFiles(Datos.PathJoin("etapas"), "*.json").Order().ToArray();
-                _fichero = Math.Max(0, Array.FindIndex(_ficheros, f => f.EndsWith("prueba.json")));
+                _ficheros = Directory.GetFiles(Datos.PathJoin("etapas"), "?-*.json").Order().ToArray();
             }
             var etapa = Carga.Etapa(File.ReadAllText(_ficheros[_fichero]));
             _ciclista = Carga.Ciclista(File.ReadAllText(Datos.PathJoin("ciclistas/base.json")));
@@ -163,6 +181,7 @@ public partial class Principal : Control
     private void Reiniciar()
     {
         _motor = new Motor(_etapa, _ciclista);
+        _resumen = new Resumen();
         _mando = new Mando(_ciclista.Bicicleta);
         _escala = 0;
         _pendiente = 0;
@@ -177,6 +196,7 @@ public partial class Principal : Control
         while (_pendiente >= Fisica.PasoS && !_motor.Terminada)
         {
             _motor.Paso(_mando.Controles);
+            _resumen.Anotar(_motor.Estado);
             _pendiente -= Fisica.PasoS;
         }
         Pintar();
@@ -211,6 +231,23 @@ public partial class Principal : Control
         _valores["Curva"].Text = e.Frenando ? "FRENANDO"
             : curva is null ? "-"
             : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, _ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
+        _resultados.Visible = _motor.Terminada;
+        if (_motor.Terminada)
+        {
+            var r = _resumen;
+            _textoResultados.Text = $"""
+                META: {_etapa.Nombre}
+
+                Tiempo: {TimeSpan.FromSeconds(r.TiempoS):hh\:mm\:ss}
+                Distancia: {r.DistanciaM / 1000:F1} km
+                Velocidad media: {r.MediaKmh:F1} km/h (máxima {r.MaximaKmh:F1})
+                Vatios medios: {r.VatiosMedios:F0} W (máximos {r.VatiosMaximos:F0})
+                Pulso medio: {r.PulsoMedio:F0} ppm (máximo {r.PulsoMaximo:F0})
+                Reserva al llegar: {e.ReservaJ / Fisiologia.ReservaMaxima(_ciclista) * 100:F0} %
+
+                Intro: repetir    E: otra etapa
+                """;
+        }
         _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(_ciclista) * 100;
         _aviso.Text = _motor.Terminada ? "META. Pulsa Intro para repetir."
             : _pausa ? "En pausa. Pulsa Espacio para pedalear." : _etapa.Nombre;

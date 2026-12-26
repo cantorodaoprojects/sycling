@@ -1,0 +1,13 @@
+{
+  "nombre": "Etapa 1: llana",
+  "viento": { "velocidad": 20, "direccion": 270 },
+  "puntos": [
+    { "x": 0, "y": 0, "altitud": 800, "carretera": 3 },
+    { "x": 8000, "y": 0, "altitud": 800, "carretera": 3 },
+    { "x": 13196, "y": 3000, "altitud": 830, "carretera": 2 },
+    { "x": 13196, "y": 8000, "altitud": 800, "carretera": 2 },
+    { "x": 9732, "y": 10000, "altitud": 840, "carretera": 3 },
+    { "x": 4732, "y": 10000, "altitud": 800, "carretera": 3 },
+    { "x": 4732, "y": 8000, "altitud": 800, "carretera": 3 }
+  ]
+}

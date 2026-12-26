@@ -1,0 +1,18 @@
+{
+  "nombre": "Etapa 2: media montaña",
+  "viento": { "velocidad": 15, "direccion": 0 },
+  "puntos": [
+    { "x": 0, "y": 0, "altitud": 850, "carretera": 3 },
+    { "x": 5000, "y": 0, "altitud": 865, "carretera": 2 },
+    { "x": 7828, "y": 2828, "altitud": 1065, "carretera": 2 },
+    { "x": 11828, "y": 2828, "altitud": 885, "carretera": 2 },
+    { "x": 16071, "y": -1415, "altitud": 915, "carretera": 1 },
+    { "x": 19071, "y": -1415, "altitud": 1125, "carretera": 1 },
+    { "x": 19071, "y": -2015, "altitud": 1089, "carretera": 1 },
+    { "x": 19671, "y": -2015, "altitud": 1053, "carretera": 1 },
+    { "x": 19671, "y": -2615, "altitud": 1017, "carretera": 1 },
+    { "x": 20271, "y": -2615, "altitud": 981, "carretera": 3 },
+    { "x": 25271, "y": -2615, "altitud": 956, "carretera": 2 },
+    { "x": 26570, "y": -1865, "altitud": 1031, "carretera": 2 }
+  ]
+}
