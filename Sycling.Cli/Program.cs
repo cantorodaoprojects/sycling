@@ -1,8 +1,13 @@
 using Sycling.Core;
 
-// Uso: [vatios] [Sentado|Acoplado|DePie] [Ninguno|Rueda|Grupo]
+// Uso: sprint [pinon]  o  [vatios] [Sentado|Acoplado|DePie] [Ninguno|Rueda|Grupo]
 try
 {
+    if (args.Length > 0 && args[0] == "sprint")
+    {
+        DemoSprint(args.Length > 1 ? int.Parse(args[1]) : 13);
+        return 0;
+    }
     double vatios = args.Length > 0 ? double.Parse(args[0]) : 200;
     var postura = args.Length > 1 ? Enum.Parse<Postura>(args[1], true) : Postura.Sentado;
     var rebufo = args.Length > 2 ? Enum.Parse<Rebufo>(args[2], true) : Rebufo.Ninguno;
@@ -28,4 +33,31 @@ catch (Exception ex) when (ex is DatosInvalidosException or IOException or Forma
 {
     Console.Error.WriteLine(ex.Message);
     return 1;
+}
+
+// 60 s a ritmo (54x17), 30 s de sprint de pie y 3 min suaves.
+static void DemoSprint(int pinon)
+{
+    var llano = new Etapa
+    {
+        Nombre = "Llano",
+        Viento = new Viento { Velocidad = 0, Direccion = 0 },
+        Puntos =
+        [
+            new Punto { X = 0, Y = 0, Altitud = 0, Carretera = TipoCarretera.Nacional },
+            new Punto { X = 20000, Y = 0, Altitud = 0, Carretera = TipoCarretera.Nacional },
+        ],
+    };
+    var motor = new Motor(llano, Carga.Ciclista(File.ReadAllText("data/ciclistas/base.json")));
+    Console.WriteLine("Seg  Nivel  km/h  rpm  Vatios  Pulso  Reserva kJ");
+    for (int paso = 1; paso <= 2700; paso++)
+    {
+        var k = paso <= 600 ? new Controles(54, 17, 5)
+            : paso <= 900 ? new Controles(54, pinon, 10, Postura.DePie)
+            : new Controles(54, 17, 3);
+        motor.Paso(k);
+        if (paso % 100 != 0) continue;
+        var e = motor.Estado;
+        Console.WriteLine($"{paso / 10,3} {k.Intensidad,6} {e.VelocidadMs * 3.6,5:F1} {e.CadenciaRpm,4:F0} {e.PotenciaW,7:F0} {e.Pulsaciones,6:F0} {e.ReservaJ / 1000,11:F1}");
+    }
 }
