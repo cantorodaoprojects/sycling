@@ -1,7 +1,7 @@
 using Godot;
 using Sycling.Core;
 
-/// <summary>Interfaz de pruebas: solo muestra datos y recoge ordenes. La simulacion esta en Core.</summary>
+/// <summary>Pantalla de carrera: solo muestra datos y recoge ordenes. La simulacion esta en Core.</summary>
 public partial class Principal : Control
 {
     private static readonly int[] Escalas = [1, 5, 20];
@@ -13,8 +13,14 @@ public partial class Principal : Control
     ];
 
     private readonly Dictionary<string, Label> _valores = new();
+    public required IReadOnlyList<Etapa> Etapas { get; init; }
+    public required Ciclista Ciclista { get; init; }
+    /// <summary>Vuelve al menu.</summary>
+    public required Action Salir { get; init; }
+
+    private readonly Dictionary<int, double> _tiempos = new();   // por etapa terminada
     private Etapa _etapa = null!;
-    private Ciclista _ciclista = null!;
+    private int _numero;
     private IReadOnlyList<Tramo> _tramos = null!;
     private Motor _motor = null!;
     private Mando _mando = null!;
@@ -26,13 +32,12 @@ public partial class Principal : Control
     private Grafico _etapaEntera = null!;
     private Grafico _cerca = null!;
     private int _escala;
-    private string[] _ficheros = [];
-    private int _fichero;
     private bool _pausa;
     private double _pendiente;   // tiempo real aun sin simular
 
     public override void _Ready()
     {
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var raiz = new MarginContainer();
         raiz.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         foreach (var lado in new[] { "left", "right", "top", "bottom" })
@@ -45,12 +50,7 @@ public partial class Principal : Control
         _aviso = Texto("", 20);
         columna.AddChild(_aviso);
 
-        if (!CargarDatos())
-        {
-            SetProcess(false);
-            SetProcessInput(false);
-            return;
-        }
+        Elegir(0);
 
         var rejilla = new GridContainer { Columns = 6 };
         rejilla.AddThemeConstantOverride("h_separation", 16);
@@ -88,7 +88,8 @@ public partial class Principal : Control
         Boton(botones, "Tiempo x1/x5/x20 (T)", Key.T);
         Boton(botones, "Pausa (Espacio)", Key.Space);
         Boton(botones, "Reiniciar (Intro)", Key.Enter);
-        Boton(botones, "Otra etapa (E)", Key.E);
+        Boton(botones, "Siguiente etapa (N)", Key.N);
+        Boton(botones, "Menú (Esc)", Key.Escape);
 
         // Panel de resultados, centrado y oculto hasta llegar a meta.
         var centro = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -107,29 +108,11 @@ public partial class Principal : Control
         Reiniciar();
     }
 
-    private static string Datos => OS.HasFeature("editor")
-        ? ProjectSettings.GlobalizePath("res://").PathJoin("../data")
-        : OS.GetExecutablePath().GetBaseDir().PathJoin("data");
-
-    private bool CargarDatos()
+    private void Elegir(int numero)
     {
-        try
-        {
-            if (_ficheros.Length == 0)
-            {
-                _ficheros = Directory.GetFiles(Datos.PathJoin("etapas"), "?-*.json").Order().ToArray();
-            }
-            var etapa = Carga.Etapa(File.ReadAllText(_ficheros[_fichero]));
-            _ciclista = Carga.Ciclista(File.ReadAllText(Datos.PathJoin("ciclistas/base.json")));
-            _etapa = etapa;
-            _tramos = etapa.Tramos();
-            return true;
-        }
-        catch (Exception ex) when (ex is DatosInvalidosException or IOException or ArgumentOutOfRangeException)
-        {
-            _aviso.Text = ex.Message;
-            return false;
-        }
+        _numero = numero;
+        _etapa = Etapas[numero];
+        _tramos = _etapa.Tramos();
     }
 
     private static Label Texto(string texto, int tamano)
@@ -169,10 +152,12 @@ public partial class Principal : Control
             case Key.T: _escala = (_escala + 1) % Escalas.Length; break;
             case Key.Space: _pausa = !_pausa; break;
             case Key.Enter: Reiniciar(); return;
-            case Key.E:
-                _fichero = (_fichero + 1) % _ficheros.Length;
-                if (CargarDatos()) Reiniciar();
+            case Key.N:
+                if (!_motor.Terminada || _numero + 1 >= Etapas.Count) return;
+                Elegir(_numero + 1);
+                Reiniciar();
                 return;
+            case Key.Escape: Salir(); return;
             default: return;
         }
         Pintar();
@@ -180,9 +165,9 @@ public partial class Principal : Control
 
     private void Reiniciar()
     {
-        _motor = new Motor(_etapa, _ciclista);
+        _motor = new Motor(_etapa, Ciclista);
         _resumen = new Resumen();
-        _mando = new Mando(_ciclista.Bicicleta);
+        _mando = new Mando(Ciclista.Bicicleta);
         _escala = 0;
         _pendiente = 0;
         _pausa = true;
@@ -203,7 +188,7 @@ public partial class Principal : Control
     }
 
     private string Cabecera() =>
-        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(_ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %";
+        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(Ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %";
 
     private void Pintar()
     {
@@ -217,7 +202,7 @@ public partial class Principal : Control
         _valores["Vatios"].Text = $"{e.PotenciaW:F0} W";
         _valores["Cadencia"].Text = $"{e.CadenciaRpm:F0} rpm";
         _valores["Pulsaciones"].Text = $"{e.Pulsaciones:F0} ppm";
-        _valores["Marcha"].Text = $"{k.Plato} x {k.Pinon} ({_ciclista.Bicicleta.Desarrollo(k.Plato, k.Pinon):F1} m)";
+        _valores["Marcha"].Text = $"{k.Plato} x {k.Pinon} ({Ciclista.Bicicleta.Desarrollo(k.Plato, k.Pinon):F1} m)";
         _valores["Intensidad"].Text = $"{k.Intensidad}";
         _valores["Postura"].Text = k.Postura == Postura.DePie ? "De pie" : k.Postura.ToString();
         _valores["Rebufo"].Text = k.Rebufo switch { Rebufo.Rueda => "A rueda", Rebufo.Grupo => "En grupo", _ => "Solo" };
@@ -233,11 +218,14 @@ public partial class Principal : Control
         var curva = Curvas.De(_tramos).FirstOrDefault(c => c.PosicionM > e.DistanciaM);
         _valores["Curva"].Text = e.Frenando ? "FRENANDO"
             : curva is null ? "-"
-            : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, _ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
+            : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, Ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
         _resultados.Visible = _motor.Terminada;
         if (_motor.Terminada)
         {
             var r = _resumen;
+            _tiempos[_numero] = r.TiempoS;
+            var total = TimeSpan.FromSeconds(_tiempos.Values.Sum());
+            var avisoSiguiente = _numero + 1 < Etapas.Count ? "N: siguiente etapa    " : "";
             _textoResultados.Text = $"""
                 META: {_etapa.Nombre}
 
@@ -246,13 +234,15 @@ public partial class Principal : Control
                 Velocidad media: {r.MediaKmh:F1} km/h (máxima {r.MaximaKmh:F1})
                 Vatios medios: {r.VatiosMedios:F0} W (máximos {r.VatiosMaximos:F0})
                 Pulso medio: {r.PulsoMedio:F0} ppm (máximo {r.PulsoMaximo:F0})
-                Reserva al llegar: {e.ReservaJ / Fisiologia.ReservaMaxima(_ciclista) * 100:F0} %
+                Reserva al llegar: {e.ReservaJ / Fisiologia.ReservaMaxima(Ciclista) * 100:F0} %
 
-                Intro: repetir    E: otra etapa
+                Total ({_tiempos.Count} de {Etapas.Count} etapas): {total:hh\:mm\:ss}
+
+                {avisoSiguiente}Intro: repetir    Esc: menú
                 """;
         }
-        _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(_ciclista) * 100;
-        _aviso.Text = _motor.Terminada ? "META. Pulsa Intro para repetir."
+        _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(Ciclista) * 100;
+        _aviso.Text = _motor.Terminada ? "META"
             : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();
     }
 }

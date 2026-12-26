@@ -3,7 +3,7 @@ config_version=5
 [application]
 
 config/name="SYCLING"
-run/main_scene="res://Principal.tscn"
+run/main_scene="res://Menu.tscn"
 config/features=PackedStringArray("4.8", "C#", "GL Compatibility")
 
 [display]

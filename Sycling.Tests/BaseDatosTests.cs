@@ -35,7 +35,7 @@ public class BaseDatosTests
         bd.ImportarCarpeta(Path.Combine(AppContext.BaseDirectory, "data"));
         Assert.Equal(48, bd.Corredores().Count);
         Assert.Equal(3, bd.Etapas().Count);
-        Assert.Equal(1, bd.Carreras().Count);
+        Assert.Single(bd.Carreras());
     });
 
     [Fact]
@@ -43,7 +43,7 @@ public class BaseDatosTests
     {
         var etapas = bd.EtapasDe("Vuelta de prueba");
         Assert.Equal(3, etapas.Count);
-        Assert.True(etapas[0].Nombre.StartsWith("Etapa 1"));
-        Assert.True(etapas[2].Nombre.StartsWith("Etapa 3"));
+        Assert.StartsWith("Etapa 1", etapas[0].Nombre);
+        Assert.StartsWith("Etapa 3", etapas[2].Nombre);
     });
 }

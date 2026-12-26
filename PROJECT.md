@@ -169,7 +169,7 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
 
 - [x] **1. Afinar la base:** energía, transiciones, curvas y motivación.
 - [x] **2. Base de datos (SQLite):** equipos, ciclistas, etapas y carreras; importar los JSON.
-- [ ] **3. Menú principal:** carrera por etapas, opciones (resolución, música) y salir. Carrera profesional, desactivada.
+- [x] **3. Menú principal:** carrera por etapas, opciones (resolución, música) y salir. Carrera profesional, desactivada.
 - [ ] **4. Pelotón:** corredores en carretera y rebufo según la posición.
 - [ ] **5. Vista de carrera (2D):** pelotón, grupos, distancias y tu corredor.
 - [ ] **6. IA de rivales:** ritmo, relevos, ataques, sprint y ahorro.
