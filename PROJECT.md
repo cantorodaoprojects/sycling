@@ -57,7 +57,7 @@ La potencia real puede ser menor que la pedida por fatiga, energía agotada o ca
 ### 3.3 Desarrollo y cadencia
 - Metros por pedalada = plato / piñón × 2,105 m (rueda).
 - Cadencia = velocidad / metros por pedalada.
-- Rango cómodo sentado: 80-100 rpm. De pie: 60-90 rpm.
+- Rango cómodo sentado: 80-100 rpm. De pie: 60-90 rpm. En nivel 10 (sprint): 90-120 rpm. Por encima de 130 rpm no se puede pedalear (rueda libre).
 - Fuera del rango se pierde potencia y sube el coste. Esto es lo que da sentido a cambiar de marcha.
 
 ### 3.4 Postura
@@ -130,7 +130,7 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
   *Hecho cuando:* compila y pasa una prueba vacía.
 - [x] **1. Modelos.** Ciclista, bicicleta, etapa, tramo, controles y estado.
   *Hecho cuando:* se cargan desde JSON y se rechazan datos erróneos.
-- [ ] **2. Física.** Velocidad a partir de potencia, pendiente y postura, con paso de tiempo fijo.
+- [x] **2. Física.** Velocidad a partir de potencia, pendiente y postura, con paso de tiempo fijo.
   *Hecho cuando:* con 250 W, 78 kg totales y sentado salen unos 37 km/h en llano y 13 km/h al 8 % sin viento, y el viento de cara y de cola cambian el resultado según el rumbo.
 - [ ] **3. Fisiología.** Intensidad, cadencia, W', fatiga y pulsaciones.
   *Hecho cuando:* un sprint vacía la reserva y después se recupera.

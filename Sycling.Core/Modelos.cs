@@ -74,4 +74,5 @@ public sealed record Estado
     public double PotenciaW { get; init; }
     public double Pulsaciones { get; init; } = 120;
     public double ReservaJ { get; init; }
+    public double TrabajoJ { get; init; }
 }
