@@ -20,6 +20,8 @@ public partial class Principal : Control
     private Mando _mando = null!;
     private ProgressBar _reserva = null!;
     private Label _aviso = null!;
+    private Grafico _etapaEntera = null!;
+    private Grafico _cerca = null!;
     private int _escala;
     private bool _pausa;
     private double _pendiente;   // tiempo real aun sin simular
@@ -53,17 +55,23 @@ public partial class Principal : Control
         }
         _tramos = _etapa.Tramos();
 
-        var rejilla = new GridContainer { Columns = 4 };
-        rejilla.AddThemeConstantOverride("h_separation", 24);
+        var rejilla = new GridContainer { Columns = 6 };
+        rejilla.AddThemeConstantOverride("h_separation", 16);
         foreach (var campo in Campos)
         {
-            rejilla.AddChild(Texto(campo, 18));
-            var valor = Texto("", 26);
-            valor.CustomMinimumSize = new Vector2(250, 0);
+            rejilla.AddChild(Texto(campo, 15));
+            var valor = Texto("", 21);
+            valor.CustomMinimumSize = new Vector2(215, 0);
             _valores[campo] = valor;
             rejilla.AddChild(valor);
         }
         columna.AddChild(rejilla);
+
+        _etapaEntera = new Grafico { CustomMinimumSize = new Vector2(0, 150) };
+        columna.AddChild(_etapaEntera);
+        // Ocupa el espacio que sobre al agrandar la ventana.
+        _cerca = new Grafico { Cerca = true, CustomMinimumSize = new Vector2(0, 130), SizeFlagsVertical = SizeFlags.ExpandFill };
+        columna.AddChild(_cerca);
 
         columna.AddChild(Texto("Reserva de energía", 18));
         _reserva = new ProgressBar { CustomMinimumSize = new Vector2(0, 28) };
@@ -174,6 +182,8 @@ public partial class Principal : Control
         _valores["Viento"].Text = viento >= 0 ? $"{viento:F0} km/h en contra" : $"{-viento:F0} km/h a favor";
         _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {_motor.LongitudM / 1000:F2} km";
         _valores["Tiempo"].Text = $"{TimeSpan.FromSeconds(e.TiempoS):hh\\:mm\\:ss}  x{Escalas[_escala]}";
+        _etapaEntera.Mostrar(_tramos, e.DistanciaM);
+        _cerca.Mostrar(_tramos, e.DistanciaM);
         _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(_ciclista) * 100;
         _aviso.Text = _motor.Terminada ? "META. Pulsa Intro para repetir."
             : _pausa ? "En pausa. Pulsa Espacio para pedalear." : _etapa.Nombre;
