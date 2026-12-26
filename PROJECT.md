@@ -140,7 +140,7 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
   *Hecho cuando:* un sprint vacía la reserva y después se recupera.
 - [x] **4. Simulador de consola.** Recorrer una etapa con órdenes fijas y exportar CSV.
   *Hecho cuando:* los tiempos y las gráficas resultan creíbles.
-- [ ] **5. Interfaz mínima.** Controles, datos en pantalla y atajos de teclado.
+- [x] **5. Interfaz mínima.** Controles, datos en pantalla y atajos de teclado.
   *Hecho cuando:* se puede pedalear y cambiar de marcha en tiempo real.
 - [ ] **6. Dibujo de la etapa.** Perfil, posición, pendiente actual y próxima.
 - [ ] **7. Curvas y descensos.** Límite de velocidad según radio y habilidad.
@@ -165,3 +165,5 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
   - época del año y clima (cada ciclista rinde mejor o peor con calor o frío; Induráin iba bien con calor),
   - región por la que pasa la etapa (la etapa tendría región y clima),
   - estado de forma (calculado, no aleatorio).
+- **Balance de energía:** el salto de intensidad 9 a 10 es demasiado brusco.
+- **Cambio de marcha progresivo:** al cambiar de plato la cadencia no debe saltar de golpe.
