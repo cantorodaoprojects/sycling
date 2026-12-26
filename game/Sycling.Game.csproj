@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Sycling.Core/Sycling.Core.csproj" />
+    <ProjectReference Include="../Sycling.Datos/Sycling.Datos.csproj" />
   </ItemGroup>
 </Project>
