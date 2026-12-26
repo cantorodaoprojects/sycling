@@ -7,6 +7,7 @@ public sealed class Motor
     private readonly Etapa _etapa;
     private readonly IReadOnlyList<Tramo> _tramos;
     private int _indice;
+    private readonly Curva[] _curvas;
 
     public Estado Estado { get; private set; }
     public Tramo TramoActual => _tramos[_indice];
@@ -18,6 +19,7 @@ public sealed class Motor
         _etapa = etapa;
         _ciclista = ciclista;
         _tramos = etapa.Tramos();
+        _curvas = Curvas.De(_tramos).ToArray();
         Estado = new Estado { ReservaJ = Fisiologia.ReservaMaxima(ciclista) };
     }
 
@@ -43,16 +45,19 @@ public sealed class Motor
         }
         else cadencia = 0;   // va lanzado: rueda libre
 
-        double maxima = Fisiologia.ReservaMaxima(_ciclista);
-        double reserva = coste > ftp
-            ? e.ReservaJ - (coste - ftp) * dt
-            : e.ReservaJ + (maxima - e.ReservaJ) * (1 - coste / ftp) * dt / 150;
-
         var condiciones = new Condiciones(
             _ciclista.PesoKg + _ciclista.Bicicleta.PesoKg, t.PendientePct, t.Carretera,
             k.Postura, k.Rebufo, _etapa.Viento.DeCara(t.Rumbo),
             t.AltitudInicio + (e.DistanciaM - t.InicioM) * Math.Sin(Math.Atan(t.PendientePct / 100)));
         double v = Fisica.Avanzar(e.VelocidadMs, potencia, condiciones, dt);
+        double limite = Curvas.Limite(_curvas, e.DistanciaM, t.PendientePct, _ciclista.Atributos.Habilidad);
+        bool frenando = v > limite;
+        if (frenando) (v, potencia, coste, cadencia) = (limite, 0, 0, 0);
+
+        double maxima = Fisiologia.ReservaMaxima(_ciclista);
+        double reserva = coste > ftp
+            ? e.ReservaJ - (coste - ftp) * dt
+            : e.ReservaJ + (maxima - e.ReservaJ) * (1 - coste / ftp) * dt / 150;
         double pulso = e.Pulsaciones
             + (Fisiologia.PulsoObjetivo(coste, ftp, e.TrabajoJ) - e.Pulsaciones) * dt / 30;
 
@@ -61,6 +66,7 @@ public sealed class Motor
             TiempoS = e.TiempoS + dt,
             DistanciaM = e.DistanciaM + v * dt,
             VelocidadMs = v,
+            Frenando = frenando,
             CadenciaRpm = cadencia,
             PotenciaW = potencia,
             Pulsaciones = pulso,

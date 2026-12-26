@@ -75,4 +75,5 @@ public sealed record Estado
     public double Pulsaciones { get; init; } = 120;
     public double ReservaJ { get; init; }
     public double TrabajoJ { get; init; }
+    public bool Frenando { get; init; }
 }
