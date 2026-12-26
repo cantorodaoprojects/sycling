@@ -128,6 +128,10 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
 
 `data/planes/*.json`: lista de órdenes, cada una válida desde su `desdeKm`, con `intensidad`, `postura`, `rebufo` y, si se quiere, `plato` y `pinon`. Sin ellos, el simulador elige la marcha para mantener la cadencia (solo en el simulador, no en el juego).
 
+### 3.11 Curvas y descensos
+
+Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de paso depende del giro, de la carretera y de la habilidad, y el frenado es automático. En bajada, la habilidad limita también la velocidad máxima (de 60 a 100 km/h).
+
 ## 4. Pasos de desarrollo
 
 - [x] **0. Preparación.** Instalar .NET 10, Godot 4.8 .NET y Git; crear la estructura (`game/` se crea en el paso 5).
@@ -142,7 +146,7 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
   *Hecho cuando:* los tiempos y las gráficas resultan creíbles.
 - [x] **5. Interfaz mínima.** Controles, datos en pantalla y atajos de teclado.
   *Hecho cuando:* se puede pedalear y cambiar de marcha en tiempo real.
-- [ ] **6. Dibujo de la etapa.** Perfil, posición, pendiente actual y próxima.
+- [x] **6. Dibujo de la etapa.** Perfil, posición, pendiente actual y próxima.
 - [ ] **7. Curvas y descensos.** Límite de velocidad según radio y habilidad.
 - [ ] **8. Ajuste y cierre.** Tres etapas (llana, media montaña, montaña), pantalla de resultados y ejecutable para Windows.
 

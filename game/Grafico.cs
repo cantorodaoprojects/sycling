@@ -72,6 +72,15 @@ public partial class Grafico : Control
         DrawString(fuente, new Vector2(8, 18),
             $"{(Cerca ? "Lo que viene" : "Etapa")}  |  altitud {Perfil.Altitud(_tramos, _distancia):F0} m", fontSize: 14);
 
+        // Curvas cercanas: una marca roja donde hay que pasar despacio.
+        if (Cerca)
+            foreach (var c in Curvas.De(_tramos).Where(c => c.PosicionM > desde && c.PosicionM < hasta))
+            {
+                var punto = new Vector2(X(c.PosicionM), Y(c.PosicionM));
+                DrawLine(punto, punto + new Vector2(0, -28), Colors.Red, 3);
+                DrawString(fuente, punto + new Vector2(-10, -32), $"{Math.Abs(c.Giro):F0}°", fontSize: 13);
+            }
+
         var ciclista = new Vector2(X(_distancia), Y(_distancia) - 7);
         DrawCircle(ciclista, 7, Colors.White);
         DrawCircle(ciclista, 5, new Color(0.9f, 0.1f, 0.5f));

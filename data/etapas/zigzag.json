@@ -1,0 +1,20 @@
+{
+  "nombre": "Puerto con curvas",
+  "viento": { "velocidad": 10, "direccion": 0 },
+  "puntos": [
+    { "x": 0, "y": 0, "altitud": 800, "carretera": 2 },
+    { "x": 1500, "y": 0, "altitud": 802, "carretera": 1 },
+    { "x": 3000, "y": 0, "altitud": 892, "carretera": 1 },
+    { "x": 4000, "y": 1000, "altitud": 972, "carretera": 1 },
+    { "x": 5500, "y": 1000, "altitud": 1050, "carretera": 1 },
+    { "x": 5850, "y": 1350, "altitud": 1020, "carretera": 1 },
+    { "x": 6200, "y": 1000, "altitud": 990, "carretera": 1 },
+    { "x": 6550, "y": 1350, "altitud": 960, "carretera": 1 },
+    { "x": 6900, "y": 1000, "altitud": 930, "carretera": 1 },
+    { "x": 7250, "y": 1350, "altitud": 900, "carretera": 1 },
+    { "x": 7600, "y": 1000, "altitud": 870, "carretera": 1 },
+    { "x": 8100, "y": 1000, "altitud": 840, "carretera": 1 },
+    { "x": 8400, "y": 1300, "altitud": 810, "carretera": 2 },
+    { "x": 10400, "y": 1300, "altitud": 805, "carretera": 2 }
+  ]
+}
