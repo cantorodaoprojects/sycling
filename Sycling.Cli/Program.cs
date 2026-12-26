@@ -1,8 +1,13 @@
 using Sycling.Core;
 
-// Uso: sprint [pinon]  o  [vatios] [Sentado|Acoplado|DePie] [Ninguno|Rueda|Grupo]
+// Uso: sim [plan.json]  o  sprint [pinon]  o  [vatios] [Sentado|Acoplado|DePie] [Ninguno|Rueda|Grupo]
 try
 {
+    if (args.Length > 0 && args[0] == "sim")
+    {
+        Informe.Generar(args.Length > 1 ? args[1] : "data/planes/base.json");
+        return 0;
+    }
     if (args.Length > 0 && args[0] == "sprint")
     {
         DemoSprint(args.Length > 1 ? int.Parse(args[1]) : 13);
