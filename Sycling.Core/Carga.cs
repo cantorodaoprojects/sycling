@@ -1,0 +1,66 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Sycling.Core;
+
+public sealed class DatosInvalidosException(string mensaje) : Exception(mensaje);
+
+public static class Carga
+{
+    private static readonly JsonSerializerOptions Opciones = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectNullableAnnotations = true,
+    };
+
+    public static Etapa Etapa(string json)
+    {
+        var e = Leer<Etapa>(json);
+        Exigir(e.Puntos.Length >= 2, "La etapa necesita al menos dos puntos.");
+        Exigir(e.Viento.Velocidad is >= 0 and <= 150, "Velocidad del viento: de 0 a 150 km/h.");
+        Exigir(e.Viento.Direccion is >= 0 and < 360, "Direccion del viento: de 0 a 359 grados.");
+        for (int i = 0; i < e.Puntos.Length; i++)
+        {
+            var p = e.Puntos[i];
+            Exigir(p is not null, $"Punto {i + 1}: esta vacio.");
+            Exigir(Enum.IsDefined(p!.Carretera), $"Punto {i + 1}: carretera debe ser 1, 2 o 3.");
+            Exigir(p.Altitud is >= -500 and <= 6000, $"Punto {i + 1}: altitud fuera de rango.");
+            if (i == 0) continue;
+            var a = e.Puntos[i - 1];
+            Exigir(a.X != p.X || a.Y != p.Y, $"Punto {i + 1}: repite la posicion del anterior.");
+        }
+        foreach (var (t, i) in e.Tramos().Select((t, i) => (t, i)))
+            Exigir(Math.Abs(t.PendientePct) <= 25, $"Tramo {i + 1}: pendiente de {t.PendientePct:F1} %, maximo 25 %.");
+        return e;
+    }
+
+    public static Ciclista Ciclista(string json)
+    {
+        var c = Leer<Ciclista>(json);
+        var a = c.Atributos;
+        int[] valores = [a.Escalador, a.Rodador, a.Sprint, a.Energia, a.Resistencia, a.Habilidad, a.Recuperacion];
+        Exigir(valores.All(v => v is >= 0 and <= 100), "Los atributos van de 0 a 100.");
+        Exigir(c.PesoKg is >= 40 and <= 120, "Peso del ciclista: de 40 a 120 kg.");
+        Exigir(c.Bicicleta.PesoKg is >= 5 and <= 20, "Peso de la bici: de 5 a 20 kg.");
+        Exigir(c.Bicicleta.Platos.Length > 0 && c.Bicicleta.Platos.All(d => d > 0), "Platos no validos.");
+        Exigir(c.Bicicleta.Pinones.Length > 0 && c.Bicicleta.Pinones.All(d => d > 0), "Pinones no validos.");
+        Exigir(c.Bicicleta.CircunferenciaRuedaM > 0, "Rueda no valida.");
+        return c;
+    }
+
+    private static T Leer<T>(string json) where T : class
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<T>(json, Opciones)
+                ?? throw new DatosInvalidosException("El fichero esta vacio.");
+        }
+        catch (JsonException ex) { throw new DatosInvalidosException($"JSON no valido: {ex.Message}"); }
+    }
+
+    private static void Exigir(bool condicion, string mensaje)
+    {
+        if (!condicion) throw new DatosInvalidosException(mensaje);
+    }
+}

@@ -1,0 +1,13 @@
+{
+  "nombre": "Prueba: llano, puerto y descenso",
+  "viento": { "velocidad": 18, "direccion": 270 },
+  "puntos": [
+    { "x": 0,     "y": 0,    "altitud": 800, "carretera": 3 },
+    { "x": 5000,  "y": 0,    "altitud": 805, "carretera": 3 },
+    { "x": 9000,  "y": 3000, "altitud": 830, "carretera": 2 },
+    { "x": 9000,  "y": 6000, "altitud": 995, "carretera": 1 },
+    { "x": 7000,  "y": 8000, "altitud": 1180, "carretera": 1 },
+    { "x": 3000,  "y": 8000, "altitud": 920, "carretera": 2 },
+    { "x": 0,     "y": 8000, "altitud": 900, "carretera": 3 }
+  ]
+}

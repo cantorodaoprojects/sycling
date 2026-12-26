@@ -1,0 +1,8 @@
+{
+  "nombre": "Ciclista base",
+  "pesoKg": 70,
+  "atributos": { "escalador": 60, "rodador": 60, "sprint": 60, "energia": 60,
+                 "resistencia": 60, "habilidad": 60, "recuperacion": 60 },
+  "bicicleta": { "pesoKg": 8, "platos": [38, 54],
+                 "pinones": [10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30] }
+}

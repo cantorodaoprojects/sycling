@@ -1,0 +1,148 @@
+# SYCLING
+
+Videojuego de ciclismo cuyo punto fuerte es la simulación.
+
+## 1. Objetivo de la versión 0.1
+
+Terminar una etapa en solitario, sin rivales, controlando desarrollo, intensidad y postura, y viendo velocidad, cadencia, vatios, pulsaciones y energía, con viento desde el principio.
+
+**Fuera de la 0.1:** IA de rivales, carreras por etapas, gráficos 3D, carrera deportiva, multijugador.
+
+## 2. Tecnología
+
+| Área | Elección |
+|---|---|
+| Motor | Godot 4.8 (versión .NET) |
+| Lenguaje | C# sobre .NET 10 |
+| Gráficos | 2D de Godot: perfil de altimetría y vista lateral |
+| Audio | El integrado en Godot |
+| Datos | Ficheros JSON; SQLite cuando haya carreras y temporadas |
+| Pruebas | xUnit |
+| Control de versiones | Git |
+| Sistema | Windows |
+
+### Estructura
+
+```
+sycling/
+  Sycling.Core/    simulación en C# puro, sin depender de Godot
+  Sycling.Tests/   pruebas de la física y la fisiología
+  Sycling.Cli/     simula una etapa en consola y exporta CSV
+  game/            proyecto Godot (solo interfaz y dibujo)
+  data/            etapas y ciclistas en JSON
+```
+
+Regla principal: toda la simulación vive en `Core`. Así se puede probar y ajustar sin abrir el juego.
+
+## 3. Modelo de juego
+
+### 3.1 Controles
+- **Platos:** 38 / 54.
+- **Piñones (12v, 10-30):** 10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30.
+- **Intensidad:** 1 a 10.
+- **Postura:** de pie, sentado, acoplado.
+- **Modo de prueba de rebufo:** solo/tirando, a rueda de uno, en grupo (sin rivales reales).
+- **Tiempo:** x1, x5, x20 y pausa.
+
+### 3.2 Intensidad (valores iniciales, a ajustar)
+
+La intensidad es el esfuerzo pedido, como % de la potencia umbral (FTP) del ciclista.
+
+| Nivel | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| % FTP | 45 | 55 | 65 | 75 | 85 | 95 | 105 | 125 | 160 | máximo |
+
+La potencia real puede ser menor que la pedida por fatiga, energía agotada o cadencia inadecuada.
+
+### 3.3 Desarrollo y cadencia
+- Metros por pedalada = plato / piñón × 2,105 m (rueda).
+- Cadencia = velocidad / metros por pedalada.
+- Rango cómodo sentado: 80-100 rpm. De pie: 60-90 rpm.
+- Fuera del rango se pierde potencia y sube el coste. Esto es lo que da sentido a cambiar de marcha.
+
+### 3.4 Postura
+
+| Postura | CdA inicial (m²) | Efecto |
+|---|---|---|
+| Sentado | 0,32 | Referencia |
+| Acoplado | 0,26 | Más aerodinámico, algo menos de potencia |
+| De pie | 0,40 | Más potencia máxima, más gasto |
+
+### 3.5 Física
+
+```
+v_aire  = v + viento · cos(dirección_viento − rumbo_del_tramo)
+P_rueda = v × (Crr·m·g·cosθ + m·g·sinθ + ½·ρ·CdA·v_aire·|v_aire| + m·a)
+P_pedal = P_rueda / 0,975
+```
+
+Rebufo (reducción de la resistencia del aire, valores iniciales): a rueda de uno 30 %, en grupo 45 %, tirando 0 %.
+
+El viento de cara frena, el de cola ayuda y depende del rumbo de cada tramo. El efecto del viento lateral (abanicos) se deja para cuando haya rivales.
+
+En los descensos se puede dejar de pedalear. La velocidad en curva la limitan el radio y la habilidad.
+
+### 3.6 Atributos del ciclista (0-100)
+
+| Atributo | Afecta a |
+|---|---|
+| Escalador | Potencia sostenida en pendiente |
+| Rodador | Potencia sostenida en llano |
+| Sprint | Potencia máxima |
+| Energía | Tamaño de la reserva anaeróbica (W') |
+| Resistencia | Cuánto baja la FTP con las horas |
+| Habilidad | Velocidad en curvas y descensos |
+| Recuperación | Recarga entre etapas (sin uso en 0.1) |
+
+Además hacen falta **peso del ciclista** y **peso de la bici**, imprescindibles para la física.
+
+### 3.7 Energía
+Por encima de la FTP se gasta la reserva W'; por debajo se recarga poco a poco. Con la reserva a cero no se puede superar la FTP.
+
+### 3.8 Pulsaciones
+Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (unos 30 segundos) y tienden a subir en esfuerzos largos.
+
+### 3.9 Etapas
+
+```json
+{
+  "nombre": "Prueba 1",
+  "viento": { "velocidad": 18, "direccion": 270 },
+  "puntos": [
+    { "x": 0,    "y": 0,   "altitud": 50,  "carretera": 3 },
+    { "x": 2000, "y": 0,   "altitud": 55,  "carretera": 3 },
+    { "x": 3500, "y": 800, "altitud": 160, "carretera": 1 }
+  ]
+}
+```
+
+- `x`, `y` y `altitud` en metros.
+- `carretera`: 1 pequeña, 2 mediana, 3 nacional. El tipo de un punto se aplica al tramo que empieza en él.
+- `viento`: velocidad en km/h y dirección **desde** la que sopla, en grados (0 = norte, eje +y; 90 = este, eje +x). En la 0.1 es constante durante toda la etapa.
+- Las etapas de prueba las genera Claude.
+- De cada par de puntos salen la distancia, la pendiente y el giro respecto al tramo anterior.
+
+## 4. Pasos de desarrollo
+
+- [ ] **0. Preparación.** Instalar .NET 10, Godot 4.8 .NET y Git; crear la estructura (`game/` se crea en el paso 5).
+  *Hecho cuando:* compila y pasa una prueba vacía.
+- [ ] **1. Modelos.** Ciclista, bicicleta, etapa, tramo, controles y estado.
+  *Hecho cuando:* se cargan desde JSON y se rechazan datos erróneos.
+- [ ] **2. Física.** Velocidad a partir de potencia, pendiente y postura, con paso de tiempo fijo.
+  *Hecho cuando:* con 250 W, 78 kg totales y sentado salen unos 37 km/h en llano y 13 km/h al 8 % sin viento, y el viento de cara y de cola cambian el resultado según el rumbo.
+- [ ] **3. Fisiología.** Intensidad, cadencia, W', fatiga y pulsaciones.
+  *Hecho cuando:* un sprint vacía la reserva y después se recupera.
+- [ ] **4. Simulador de consola.** Recorrer una etapa con órdenes fijas y exportar CSV.
+  *Hecho cuando:* los tiempos y las gráficas resultan creíbles.
+- [ ] **5. Interfaz mínima.** Controles, datos en pantalla y atajos de teclado.
+  *Hecho cuando:* se puede pedalear y cambiar de marcha en tiempo real.
+- [ ] **6. Dibujo de la etapa.** Perfil, posición, pendiente actual y próxima.
+- [ ] **7. Curvas y descensos.** Límite de velocidad según radio y habilidad.
+- [ ] **8. Ajuste y cierre.** Tres etapas (llana, media montaña, montaña), pantalla de resultados y ejecutable para Windows.
+
+## 5. Decisiones
+
+- **Viento:** incluido en la 0.1.
+- **Avituallamiento:** más adelante, para añadir estrategia e interactividad.
+- **Frenos:** frenado automático en la 0.1; manual solo si se pide más adelante.
+- **Importar recorridos (GPX):** más adelante, poco prioritario.
