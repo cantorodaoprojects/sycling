@@ -23,7 +23,7 @@ public static class Curvas
             _ => 70,
         };
         double radio = radio90 * 90 / Math.Abs(c.Giro);
-        double agarre = 0.25 + 0.25 * habilidad / 100.0;
+        double agarre = 0.20 + 0.20 * habilidad / 100.0;
         return Math.Sqrt(agarre * Fisica.Gravedad * radio);
     }
 

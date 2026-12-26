@@ -1,5 +1,6 @@
 {
   "nombre": "Etapa 3: montaña",
+  "temperatura": 12, "region": "León", "mes": 7,
   "viento": { "velocidad": 12, "direccion": 315 },
   "puntos": [
     { "x": 0, "y": 0, "altitud": 900, "carretera": 3 },

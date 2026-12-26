@@ -202,6 +202,9 @@ public partial class Principal : Control
         Pintar();
     }
 
+    private string Cabecera() =>
+        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(_ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %";
+
     private void Pintar()
     {
         var e = _motor.Estado;
@@ -250,6 +253,6 @@ public partial class Principal : Control
         }
         _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(_ciclista) * 100;
         _aviso.Text = _motor.Terminada ? "META. Pulsa Intro para repetir."
-            : _pausa ? "En pausa. Pulsa Espacio para pedalear." : _etapa.Nombre;
+            : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();
     }
 }

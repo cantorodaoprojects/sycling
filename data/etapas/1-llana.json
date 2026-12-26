@@ -1,5 +1,6 @@
 {
   "nombre": "Etapa 1: llana",
+  "temperatura": 24, "region": "León", "mes": 5,
   "viento": { "velocidad": 20, "direccion": 270 },
   "puntos": [
     { "x": 0, "y": 0, "altitud": 800, "carretera": 3 },

@@ -5,6 +5,9 @@ public sealed record Etapa
     public required string Nombre { get; init; }
     public required Viento Viento { get; init; }
     public required Punto[] Puntos { get; init; }
+    public double Temperatura { get; init; } = 20;   // grados
+    public string Region { get; init; } = "";
+    public int Mes { get; init; } = 6;
 
     public IReadOnlyList<Tramo> Tramos()
     {

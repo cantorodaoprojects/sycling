@@ -1,6 +1,8 @@
 {
   "nombre": "Ciclista base",
   "pesoKg": 70,
+  "forma": 50,
+  "temperaturaIdeal": 20,
   "atributos": { "escalador": 60, "rodador": 60, "sprint": 60, "energia": 60,
                  "resistencia": 60, "habilidad": 60, "recuperacion": 60 },
   "bicicleta": { "pesoKg": 8, "platos": [38, 54],
