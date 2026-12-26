@@ -13,7 +13,7 @@ try
         {
             Console.WriteLine($"\n{equipo.Key}");
             Console.WriteLine("  Dor  Nombre                  Esc Rod Spr Ene Res Hab Rec  Peso");
-            foreach (var (dorsal, _, c) in equipo)
+            foreach (var (dorsal, _, c, _) in equipo)
             {
                 var a = c.Atributos;
                 Console.WriteLine($"  {dorsal,3}  {c.Nombre,-22} {a.Escalador,4}{a.Rodador,4}{a.Sprint,4}{a.Energia,4}{a.Resistencia,4}{a.Habilidad,4}{a.Recuperacion,4} {c.PesoKg,5}");

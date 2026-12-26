@@ -4,7 +4,7 @@ using Sycling.Core;
 
 namespace Sycling.Datos;
 
-public sealed record Corredor(int Dorsal, string Equipo, Ciclista Ciclista);
+public sealed record Corredor(int Dorsal, string Equipo, Ciclista Ciclista, string Color);
 public sealed record Equipo(string Nombre, string Color, Ciclista[] Corredores);
 public sealed record Liga(Equipo[] Equipos);
 
@@ -83,8 +83,8 @@ public sealed class BaseDatos : IDisposable
     }
 
     public IReadOnlyList<Corredor> Corredores() => Leer(
-        "SELECT c.dorsal, e.nombre, c.ficha FROM ciclistas c JOIN equipos e ON e.id = c.equipo_id ORDER BY c.dorsal",
-        f => new Corredor(f.GetInt32(0), f.GetString(1), Carga.Ciclista(f.GetString(2))));
+        "SELECT c.dorsal, e.nombre, c.ficha, e.color FROM ciclistas c JOIN equipos e ON e.id = c.equipo_id ORDER BY c.dorsal",
+        f => new Corredor(f.GetInt32(0), f.GetString(1), Carga.Ciclista(f.GetString(2)), f.GetString(3)));
 
     public IReadOnlyList<Etapa> Etapas() => Leer(
         "SELECT ficha FROM etapas ORDER BY clave", f => Carga.Etapa(f.GetString(0)));
