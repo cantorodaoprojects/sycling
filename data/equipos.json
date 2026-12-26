@@ -1,0 +1,1780 @@
+{
+ "equipos": [
+  {
+   "nombre": "Montaña Azul",
+   "color": "#1e63d6",
+   "corredores": [
+    {
+     "nombre": "Kevin Jansen",
+     "pesoKg": 67,
+     "forma": 36,
+     "temperaturaIdeal": 28,
+     "atributos": {
+      "escalador": 72,
+      "rodador": 74,
+      "sprint": 49,
+      "energia": 61,
+      "resistencia": 76,
+      "habilidad": 63,
+      "recuperacion": 71
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Quique Novak",
+     "pesoKg": 61,
+     "forma": 48,
+     "temperaturaIdeal": 14,
+     "atributos": {
+      "escalador": 72,
+      "rodador": 47,
+      "sprint": 48,
+      "energia": 64,
+      "resistencia": 61,
+      "habilidad": 57,
+      "recuperacion": 61
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Sergio Herrera",
+     "pesoKg": 76,
+     "forma": 36,
+     "temperaturaIdeal": 17,
+     "atributos": {
+      "escalador": 49,
+      "rodador": 80,
+      "sprint": 62,
+      "energia": 63,
+      "resistencia": 66,
+      "habilidad": 65,
+      "recuperacion": 65
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Bruno Iriarte",
+     "pesoKg": 74,
+     "forma": 61,
+     "temperaturaIdeal": 24,
+     "atributos": {
+      "escalador": 43,
+      "rodador": 66,
+      "sprint": 76,
+      "energia": 76,
+      "resistencia": 47,
+      "habilidad": 75,
+      "recuperacion": 54
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Fabio Garrido",
+     "pesoKg": 70,
+     "forma": 37,
+     "temperaturaIdeal": 23,
+     "atributos": {
+      "escalador": 61,
+      "rodador": 65,
+      "sprint": 58,
+      "energia": 53,
+      "resistencia": 65,
+      "habilidad": 55,
+      "recuperacion": 66
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Bruno Novak",
+     "pesoKg": 68,
+     "forma": 64,
+     "temperaturaIdeal": 21,
+     "atributos": {
+      "escalador": 61,
+      "rodador": 62,
+      "sprint": 54,
+      "energia": 54,
+      "resistencia": 70,
+      "habilidad": 61,
+      "recuperacion": 63
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "Ribera Roja",
+   "color": "#d62828",
+   "corredores": [
+    {
+     "nombre": "Luca Toledano",
+     "pesoKg": 67,
+     "forma": 44,
+     "temperaturaIdeal": 22,
+     "atributos": {
+      "escalador": 69,
+      "rodador": 76,
+      "sprint": 51,
+      "energia": 71,
+      "resistencia": 80,
+      "habilidad": 65,
+      "recuperacion": 67
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Pau Valcárcel",
+     "pesoKg": 60,
+     "forma": 40,
+     "temperaturaIdeal": 26,
+     "atributos": {
+      "escalador": 83,
+      "rodador": 53,
+      "sprint": 46,
+      "energia": 67,
+      "resistencia": 61,
+      "habilidad": 55,
+      "recuperacion": 68
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Pau Peeters",
+     "pesoKg": 79,
+     "forma": 45,
+     "temperaturaIdeal": 19,
+     "atributos": {
+      "escalador": 46,
+      "rodador": 80,
+      "sprint": 53,
+      "energia": 66,
+      "resistencia": 74,
+      "habilidad": 65,
+      "recuperacion": 68
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Wout Weber",
+     "pesoKg": 72,
+     "forma": 50,
+     "temperaturaIdeal": 25,
+     "atributos": {
+      "escalador": 48,
+      "rodador": 67,
+      "sprint": 83,
+      "energia": 80,
+      "resistencia": 53,
+      "habilidad": 67,
+      "recuperacion": 51
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Víctor Echave",
+     "pesoKg": 71,
+     "forma": 49,
+     "temperaturaIdeal": 18,
+     "atributos": {
+      "escalador": 52,
+      "rodador": 67,
+      "sprint": 59,
+      "energia": 54,
+      "resistencia": 70,
+      "habilidad": 63,
+      "recuperacion": 68
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Wout Moreau",
+     "pesoKg": 64,
+     "forma": 50,
+     "temperaturaIdeal": 14,
+     "atributos": {
+      "escalador": 64,
+      "rodador": 57,
+      "sprint": 46,
+      "energia": 55,
+      "resistencia": 63,
+      "habilidad": 58,
+      "recuperacion": 65
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "Meseta Verde",
+   "color": "#2a9d4b",
+   "corredores": [
+    {
+     "nombre": "Gorka Salas",
+     "pesoKg": 64,
+     "forma": 49,
+     "temperaturaIdeal": 20,
+     "atributos": {
+      "escalador": 68,
+      "rodador": 75,
+      "sprint": 52,
+      "energia": 66,
+      "resistencia": 74,
+      "habilidad": 69,
+      "recuperacion": 67
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Rubén Robles",
+     "pesoKg": 62,
+     "forma": 63,
+     "temperaturaIdeal": 20,
+     "atributos": {
+      "escalador": 74,
+      "rodador": 52,
+      "sprint": 50,
+      "energia": 62,
+      "resistencia": 71,
+      "habilidad": 60,
+      "recuperacion": 65
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Hugo Jansen",
+     "pesoKg": 76,
+     "forma": 61,
+     "temperaturaIdeal": 23,
+     "atributos": {
+      "escalador": 47,
+      "rodador": 72,
+      "sprint": 54,
+      "energia": 57,
+      "resistencia": 76,
+      "habilidad": 59,
+      "recuperacion": 56
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Fabio Quintana",
+     "pesoKg": 74,
+     "forma": 45,
+     "temperaturaIdeal": 16,
+     "atributos": {
+      "escalador": 43,
+      "rodador": 60,
+      "sprint": 76,
+      "energia": 74,
+      "resistencia": 54,
+      "habilidad": 71,
+      "recuperacion": 59
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Wout Delmas",
+     "pesoKg": 68,
+     "forma": 47,
+     "temperaturaIdeal": 15,
+     "atributos": {
+      "escalador": 59,
+      "rodador": 68,
+      "sprint": 58,
+      "energia": 62,
+      "resistencia": 68,
+      "habilidad": 60,
+      "recuperacion": 64
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Pau Rossi",
+     "pesoKg": 66,
+     "forma": 54,
+     "temperaturaIdeal": 14,
+     "atributos": {
+      "escalador": 54,
+      "rodador": 55,
+      "sprint": 47,
+      "energia": 51,
+      "resistencia": 65,
+      "habilidad": 58,
+      "recuperacion": 57
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "Norte Negro",
+   "color": "#222222",
+   "corredores": [
+    {
+     "nombre": "Diego Abad",
+     "pesoKg": 63,
+     "forma": 62,
+     "temperaturaIdeal": 17,
+     "atributos": {
+      "escalador": 75,
+      "rodador": 66,
+      "sprint": 57,
+      "energia": 61,
+      "resistencia": 73,
+      "habilidad": 71,
+      "recuperacion": 66
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Tomás Moreau",
+     "pesoKg": 57,
+     "forma": 38,
+     "temperaturaIdeal": 27,
+     "atributos": {
+      "escalador": 74,
+      "rodador": 56,
+      "sprint": 46,
+      "energia": 63,
+      "resistencia": 69,
+      "habilidad": 59,
+      "recuperacion": 67
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Pau Blanco",
+     "pesoKg": 75,
+     "forma": 58,
+     "temperaturaIdeal": 18,
+     "atributos": {
+      "escalador": 53,
+      "rodador": 77,
+      "sprint": 56,
+      "energia": 55,
+      "resistencia": 68,
+      "habilidad": 57,
+      "recuperacion": 67
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Pau Keller",
+     "pesoKg": 74,
+     "forma": 64,
+     "temperaturaIdeal": 14,
+     "atributos": {
+      "escalador": 47,
+      "rodador": 60,
+      "sprint": 77,
+      "energia": 76,
+      "resistencia": 51,
+      "habilidad": 68,
+      "recuperacion": 61
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Quique Toledano",
+     "pesoKg": 67,
+     "forma": 59,
+     "temperaturaIdeal": 17,
+     "atributos": {
+      "escalador": 62,
+      "rodador": 57,
+      "sprint": 59,
+      "energia": 54,
+      "resistencia": 68,
+      "habilidad": 59,
+      "recuperacion": 60
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Rubén Valcárcel",
+     "pesoKg": 70,
+     "forma": 42,
+     "temperaturaIdeal": 27,
+     "atributos": {
+      "escalador": 64,
+      "rodador": 55,
+      "sprint": 55,
+      "energia": 60,
+      "resistencia": 70,
+      "habilidad": 68,
+      "recuperacion": 59
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "Sol de Levante",
+   "color": "#f4a300",
+   "corredores": [
+    {
+     "nombre": "Mateo Ochoa",
+     "pesoKg": 69,
+     "forma": 43,
+     "temperaturaIdeal": 21,
+     "atributos": {
+      "escalador": 69,
+      "rodador": 72,
+      "sprint": 56,
+      "energia": 65,
+      "resistencia": 79,
+      "habilidad": 62,
+      "recuperacion": 66
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Iván Marchetti",
+     "pesoKg": 59,
+     "forma": 37,
+     "temperaturaIdeal": 17,
+     "atributos": {
+      "escalador": 83,
+      "rodador": 55,
+      "sprint": 47,
+      "energia": 65,
+      "resistencia": 72,
+      "habilidad": 65,
+      "recuperacion": 65
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Diego Ochoa",
+     "pesoKg": 79,
+     "forma": 35,
+     "temperaturaIdeal": 21,
+     "atributos": {
+      "escalador": 53,
+      "rodador": 73,
+      "sprint": 57,
+      "energia": 57,
+      "resistencia": 73,
+      "habilidad": 65,
+      "recuperacion": 65
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Unai Weber",
+     "pesoKg": 75,
+     "forma": 59,
+     "temperaturaIdeal": 17,
+     "atributos": {
+      "escalador": 51,
+      "rodador": 70,
+      "sprint": 75,
+      "energia": 78,
+      "resistencia": 47,
+      "habilidad": 72,
+      "recuperacion": 62
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Pau Lozano",
+     "pesoKg": 68,
+     "forma": 49,
+     "temperaturaIdeal": 20,
+     "atributos": {
+      "escalador": 58,
+      "rodador": 68,
+      "sprint": 58,
+      "energia": 55,
+      "resistencia": 61,
+      "habilidad": 66,
+      "recuperacion": 69
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Xabi Ferri",
+     "pesoKg": 67,
+     "forma": 60,
+     "temperaturaIdeal": 24,
+     "atributos": {
+      "escalador": 65,
+      "rodador": 54,
+      "sprint": 48,
+      "energia": 50,
+      "resistencia": 58,
+      "habilidad": 58,
+      "recuperacion": 65
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "Atlántico",
+   "color": "#12a5b8",
+   "corredores": [
+    {
+     "nombre": "Enzo Ferrer",
+     "pesoKg": 63,
+     "forma": 60,
+     "temperaturaIdeal": 25,
+     "atributos": {
+      "escalador": 76,
+      "rodador": 69,
+      "sprint": 51,
+      "energia": 68,
+      "resistencia": 76,
+      "habilidad": 64,
+      "recuperacion": 66
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Unai Garrido",
+     "pesoKg": 59,
+     "forma": 41,
+     "temperaturaIdeal": 18,
+     "atributos": {
+      "escalador": 80,
+      "rodador": 57,
+      "sprint": 44,
+      "energia": 64,
+      "resistencia": 63,
+      "habilidad": 57,
+      "recuperacion": 60
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Quique Pardo",
+     "pesoKg": 73,
+     "forma": 64,
+     "temperaturaIdeal": 25,
+     "atributos": {
+      "escalador": 58,
+      "rodador": 79,
+      "sprint": 57,
+      "energia": 58,
+      "resistencia": 74,
+      "habilidad": 62,
+      "recuperacion": 58
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Luca Blanco",
+     "pesoKg": 71,
+     "forma": 51,
+     "temperaturaIdeal": 22,
+     "atributos": {
+      "escalador": 49,
+      "rodador": 69,
+      "sprint": 82,
+      "energia": 74,
+      "resistencia": 54,
+      "habilidad": 68,
+      "recuperacion": 58
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Álvaro Duarte",
+     "pesoKg": 66,
+     "forma": 39,
+     "temperaturaIdeal": 21,
+     "atributos": {
+      "escalador": 64,
+      "rodador": 58,
+      "sprint": 57,
+      "energia": 50,
+      "resistencia": 72,
+      "habilidad": 66,
+      "recuperacion": 60
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Tomás Herrera",
+     "pesoKg": 67,
+     "forma": 60,
+     "temperaturaIdeal": 26,
+     "atributos": {
+      "escalador": 62,
+      "rodador": 52,
+      "sprint": 51,
+      "energia": 58,
+      "resistencia": 66,
+      "habilidad": 64,
+      "recuperacion": 64
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "Sierra Violeta",
+   "color": "#7b3fbf",
+   "corredores": [
+    {
+     "nombre": "Diego Delmas",
+     "pesoKg": 66,
+     "forma": 52,
+     "temperaturaIdeal": 14,
+     "atributos": {
+      "escalador": 69,
+      "rodador": 67,
+      "sprint": 53,
+      "energia": 60,
+      "resistencia": 80,
+      "habilidad": 63,
+      "recuperacion": 74
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Carlos Duarte",
+     "pesoKg": 59,
+     "forma": 49,
+     "temperaturaIdeal": 22,
+     "atributos": {
+      "escalador": 77,
+      "rodador": 55,
+      "sprint": 50,
+      "energia": 67,
+      "resistencia": 68,
+      "habilidad": 57,
+      "recuperacion": 71
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Rubén Ferrer",
+     "pesoKg": 79,
+     "forma": 49,
+     "temperaturaIdeal": 16,
+     "atributos": {
+      "escalador": 54,
+      "rodador": 73,
+      "sprint": 63,
+      "energia": 62,
+      "resistencia": 70,
+      "habilidad": 64,
+      "recuperacion": 59
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Nils Herrera",
+     "pesoKg": 70,
+     "forma": 41,
+     "temperaturaIdeal": 24,
+     "atributos": {
+      "escalador": 45,
+      "rodador": 67,
+      "sprint": 79,
+      "energia": 69,
+      "resistencia": 56,
+      "habilidad": 69,
+      "recuperacion": 56
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Jonas Herrera",
+     "pesoKg": 67,
+     "forma": 63,
+     "temperaturaIdeal": 16,
+     "atributos": {
+      "escalador": 64,
+      "rodador": 58,
+      "sprint": 59,
+      "energia": 60,
+      "resistencia": 70,
+      "habilidad": 59,
+      "recuperacion": 60
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Oriol Ochoa",
+     "pesoKg": 65,
+     "forma": 57,
+     "temperaturaIdeal": 20,
+     "atributos": {
+      "escalador": 65,
+      "rodador": 53,
+      "sprint": 52,
+      "energia": 55,
+      "resistencia": 60,
+      "habilidad": 66,
+      "recuperacion": 59
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "nombre": "Llanura Blanca",
+   "color": "#e8e8e8",
+   "corredores": [
+    {
+     "nombre": "Quique Rossi",
+     "pesoKg": 65,
+     "forma": 35,
+     "temperaturaIdeal": 19,
+     "atributos": {
+      "escalador": 71,
+      "rodador": 70,
+      "sprint": 52,
+      "energia": 65,
+      "resistencia": 73,
+      "habilidad": 63,
+      "recuperacion": 77
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Rubén Blanco",
+     "pesoKg": 59,
+     "forma": 51,
+     "temperaturaIdeal": 15,
+     "atributos": {
+      "escalador": 79,
+      "rodador": 57,
+      "sprint": 42,
+      "energia": 64,
+      "resistencia": 65,
+      "habilidad": 62,
+      "recuperacion": 69
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Diego Ferri",
+     "pesoKg": 74,
+     "forma": 61,
+     "temperaturaIdeal": 20,
+     "atributos": {
+      "escalador": 50,
+      "rodador": 74,
+      "sprint": 52,
+      "energia": 66,
+      "resistencia": 68,
+      "habilidad": 60,
+      "recuperacion": 68
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Víctor Quintana",
+     "pesoKg": 72,
+     "forma": 37,
+     "temperaturaIdeal": 18,
+     "atributos": {
+      "escalador": 45,
+      "rodador": 62,
+      "sprint": 82,
+      "energia": 76,
+      "resistencia": 55,
+      "habilidad": 73,
+      "recuperacion": 61
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Bruno Lozano",
+     "pesoKg": 67,
+     "forma": 37,
+     "temperaturaIdeal": 23,
+     "atributos": {
+      "escalador": 58,
+      "rodador": 57,
+      "sprint": 52,
+      "energia": 50,
+      "resistencia": 70,
+      "habilidad": 55,
+      "recuperacion": 70
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    },
+    {
+     "nombre": "Hugo Echave",
+     "pesoKg": 66,
+     "forma": 54,
+     "temperaturaIdeal": 16,
+     "atributos": {
+      "escalador": 58,
+      "rodador": 53,
+      "sprint": 53,
+      "energia": 48,
+      "resistencia": 63,
+      "habilidad": 64,
+      "recuperacion": 62
+     },
+     "bicicleta": {
+      "pesoKg": 7.5,
+      "platos": [
+       38,
+       54
+      ],
+      "pinones": [
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       17,
+       19,
+       21,
+       24,
+       27,
+       30
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

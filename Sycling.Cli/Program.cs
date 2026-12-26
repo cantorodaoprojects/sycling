@@ -1,8 +1,28 @@
 using Sycling.Core;
+using Sycling.Datos;
 
 // Uso: sim [plan.json]  o  sprint [pinon]  o  [vatios] [Sentado|Acoplado|DePie] [Ninguno|Rueda|Grupo]
 try
 {
+    if (args.Length > 0 && args[0] == "bd")
+    {
+        Directory.CreateDirectory("datos");
+        using var bd = new BaseDatos("datos/sycling.db");
+        bd.ImportarCarpeta("data");
+        foreach (var equipo in bd.Corredores().GroupBy(c => c.Equipo))
+        {
+            Console.WriteLine($"\n{equipo.Key}");
+            Console.WriteLine("  Dor  Nombre                  Esc Rod Spr Ene Res Hab Rec  Peso");
+            foreach (var (dorsal, _, c) in equipo)
+            {
+                var a = c.Atributos;
+                Console.WriteLine($"  {dorsal,3}  {c.Nombre,-22} {a.Escalador,4}{a.Rodador,4}{a.Sprint,4}{a.Energia,4}{a.Resistencia,4}{a.Habilidad,4}{a.Recuperacion,4} {c.PesoKg,5}");
+            }
+        }
+        foreach (var carrera in bd.Carreras())
+            Console.WriteLine($"\n{carrera}: {string.Join(" | ", bd.EtapasDe(carrera).Select(e => e.Nombre))}");
+        return 0;
+    }
     if (args.Length > 0 && args[0] == "sim")
     {
         Informe.Generar(args.Length > 1 ? args[1] : "data/planes/base.json");

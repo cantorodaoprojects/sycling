@@ -168,7 +168,7 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
 8 equipos de 6 corredores; el jugador maneja uno. Etiquetas `v0.1.x` por paso y `v0.2.0` al cerrar.
 
 - [x] **1. Afinar la base:** energía, transiciones, curvas y motivación.
-- [ ] **2. Base de datos (SQLite):** equipos, ciclistas, etapas y carreras; importar los JSON.
+- [x] **2. Base de datos (SQLite):** equipos, ciclistas, etapas y carreras; importar los JSON.
 - [ ] **3. Menú principal:** carrera por etapas, opciones (resolución, música) y salir. Carrera profesional, desactivada.
 - [ ] **4. Pelotón:** corredores en carretera y rebufo según la posición.
 - [ ] **5. Vista de carrera (2D):** pelotón, grupos, distancias y tu corredor.
@@ -187,4 +187,5 @@ Multiplica la potencia entre 0,95 y 1,04 según la forma del ciclista y la difer
 
 ## 8. Para la 0.3 y después
 
-Editor completo de la base de datos, calendario, órdenes de equipo, mejores gráficos o 3D y carrera profesional.
+- **Motivación dinámica:** durante la etapa, una parte calculada (la actual) más una parte aleatoria, para producir resultados inesperados.
+- Editor completo de la base de datos, calendario, órdenes de equipo, mejores gráficos o 3D y carrera profesional.

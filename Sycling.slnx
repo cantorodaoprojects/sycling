@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="Sycling.Cli/Sycling.Cli.csproj" />
   <Project Path="Sycling.Core/Sycling.Core.csproj" />
+  <Project Path="Sycling.Datos/Sycling.Datos.csproj" />
   <Project Path="Sycling.Tests/Sycling.Tests.csproj" />
 </Solution>
