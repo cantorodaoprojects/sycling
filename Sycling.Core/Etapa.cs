@@ -18,7 +18,7 @@ public sealed record Etapa
             double longitud = Math.Sqrt(plano * plano + dz * dz);
             double rumbo = (Math.Atan2(dx, dy) * 180 / Math.PI + 360) % 360;
             double giro = tramos.Count == 0 ? 0 : (rumbo - tramos[^1].Rumbo + 540) % 360 - 180;
-            tramos.Add(new Tramo(inicio, longitud, dz / plano * 100, rumbo, giro, a.Carretera));
+            tramos.Add(new Tramo(inicio, longitud, dz / plano * 100, rumbo, giro, a.Carretera, a.Altitud));
             inicio += longitud;
         }
         return tramos;

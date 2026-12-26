@@ -80,6 +80,8 @@ Rebufo (reducción de la resistencia del aire, valores iniciales): a rueda de un
 
 El viento de cara frena, el de cola ayuda y depende del rumbo de cada tramo. El efecto del viento lateral (abanicos) se deja para cuando haya rivales.
 
+La rodadura (Crr) depende de la carretera: 0,0050 pequeña, 0,0045 mediana, 0,0040 nacional. El aire pierde densidad con la altitud.
+
 En los descensos se puede dejar de pedalear. La velocidad en curva la limitan el radio y la habilidad.
 
 ### 3.6 Atributos del ciclista (0-100)
@@ -124,9 +126,9 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
 
 ## 4. Pasos de desarrollo
 
-- [ ] **0. Preparación.** Instalar .NET 10, Godot 4.8 .NET y Git; crear la estructura (`game/` se crea en el paso 5).
+- [x] **0. Preparación.** Instalar .NET 10, Godot 4.8 .NET y Git; crear la estructura (`game/` se crea en el paso 5).
   *Hecho cuando:* compila y pasa una prueba vacía.
-- [ ] **1. Modelos.** Ciclista, bicicleta, etapa, tramo, controles y estado.
+- [x] **1. Modelos.** Ciclista, bicicleta, etapa, tramo, controles y estado.
   *Hecho cuando:* se cargan desde JSON y se rechazan datos erróneos.
 - [ ] **2. Física.** Velocidad a partir de potencia, pendiente y postura, con paso de tiempo fijo.
   *Hecho cuando:* con 250 W, 78 kg totales y sentado salen unos 37 km/h en llano y 13 km/h al 8 % sin viento, y el viento de cara y de cola cambian el resultado según el rumbo.
@@ -146,3 +148,9 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
 - **Avituallamiento:** más adelante, para añadir estrategia e interactividad.
 - **Frenos:** frenado automático en la 0.1; manual solo si se pide más adelante.
 - **Importar recorridos (GPX):** más adelante, poco prioritario.
+
+## 6. Flujo de Git
+
+- `main` siempre compila y pasa las pruebas.
+- Cada paso en su rama (`paso-2-fisica`), con commits pequeños.
+- Al terminar: `git merge --no-ff`, etiqueta (`v0.0.2`, `v0.0.3`...) y borrar la rama. `v0.1.0` cuando se pueda terminar una etapa en el juego.
