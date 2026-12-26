@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup><ProjectReference Include="../Sycling.Core/Sycling.Core.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../Sycling.Core/Sycling.Core.csproj" /><ProjectReference Include="../Sycling.Datos/Sycling.Datos.csproj" /></ItemGroup>
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

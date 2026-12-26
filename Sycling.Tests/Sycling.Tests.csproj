@@ -13,6 +13,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <ProjectReference Include="../Sycling.Core/Sycling.Core.csproj" />
+    <ProjectReference Include="../Sycling.Datos/Sycling.Datos.csproj" />
     <None Include="../data/**/*.json" Link="data/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
