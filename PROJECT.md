@@ -138,7 +138,7 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
   *Hecho cuando:* con 250 W, 78 kg totales y sentado salen unos 37 km/h en llano y 13 km/h al 8 % sin viento, y el viento de cara y de cola cambian el resultado según el rumbo.
 - [x] **3. Fisiología.** Intensidad, cadencia, W', fatiga y pulsaciones.
   *Hecho cuando:* un sprint vacía la reserva y después se recupera.
-- [ ] **4. Simulador de consola.** Recorrer una etapa con órdenes fijas y exportar CSV.
+- [x] **4. Simulador de consola.** Recorrer una etapa con órdenes fijas y exportar CSV.
   *Hecho cuando:* los tiempos y las gráficas resultan creíbles.
 - [ ] **5. Interfaz mínima.** Controles, datos en pantalla y atajos de teclado.
   *Hecho cuando:* se puede pedalear y cambiar de marcha en tiempo real.
@@ -158,3 +158,10 @@ Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (
 - `main` siempre compila y pasa las pruebas.
 - Cada paso en su rama (`paso-2-fisica`), con commits pequeños.
 - Al terminar: `git merge --no-ff`, etiqueta (`v0.0.2`, `v0.0.3`...) y borrar la rama. `v0.1.0` cuando se pueda terminar una etapa en el juego.
+
+## 7. Ideas para la 0.2 (antes de la IA y los rivales)
+
+- **Motivación:** pequeño plus o lastre, nunca decisivo, según:
+  - época del año y clima (cada ciclista rinde mejor o peor con calor o frío; Induráin iba bien con calor),
+  - región por la que pasa la etapa (la etapa tendría región y clima),
+  - estado de forma (calculado, no aleatorio).
