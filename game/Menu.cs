@@ -116,16 +116,16 @@ public partial class Menu : Control
         {
             var elegidas = _etapas.Where((_, i) => casillas[i].ButtonPressed).ToList();
             if (elegidas.Count == 0) aviso.Text = "Elige al menos una etapa.";
-            else Correr(elegidas, Plantilla()[corredor.Selected].Ciclista);
+            else Correr(elegidas, Plantilla()[corredor.Selected].Dorsal);
         });
         Boton(c, "Volver", Principal);
         c.AddChild(aviso);
     }
 
-    private void Correr(IReadOnlyList<Etapa> etapas, Ciclista ciclista)
+    private void Correr(IReadOnlyList<Etapa> etapas, int dorsal)
     {
         _pantalla?.QueueFree();
-        _pantalla = new Principal { Etapas = etapas, Ciclista = ciclista, Salir = Principal };
+        _pantalla = new Principal { Etapas = etapas, Corredores = _corredores, Dorsal = dorsal, Salir = Principal };
         AddChild(_pantalla);
     }
 

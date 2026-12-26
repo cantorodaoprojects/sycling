@@ -1,5 +1,11 @@
 namespace Sycling.Core;
 
+/// <summary>
+/// Lo que cambia al rodar en grupo. PotenciaW: se pide esa potencia en vez de la
+/// del nivel de intensidad. LimiteMs: toca el freno para no pasar de esa velocidad.
+/// </summary>
+public sealed record Ayuda(double FactorAire, double? PotenciaW = null, double LimiteMs = double.MaxValue);
+
 /// <summary>Avanza la carrera paso a paso segun lo que decide el jugador.</summary>
 public sealed class Motor
 {
@@ -14,16 +20,18 @@ public sealed class Motor
     public double LongitudM => _tramos[^1].InicioM + _tramos[^1].LongitudM;
     public bool Terminada => Estado.DistanciaM >= LongitudM;
 
-    public Motor(Etapa etapa, Ciclista ciclista)
+    public double VientoCaraMs => _etapa.Viento.DeCara(TramoActual.Rumbo);
+
+    public Motor(Etapa etapa, Ciclista ciclista, double salidaM = 0)
     {
         _etapa = etapa;
         _ciclista = ciclista;
         _tramos = etapa.Tramos();
         _curvas = Curvas.De(_tramos).ToArray();
-        Estado = new Estado { ReservaJ = Fisiologia.ReservaMaxima(ciclista) };
+        Estado = new Estado { ReservaJ = Fisiologia.ReservaMaxima(ciclista), DistanciaM = salidaM };
     }
 
-    public void Paso(Controles k, double dt = Fisica.PasoS)
+    public void Paso(Controles k, double dt = Fisica.PasoS, Ayuda? ayuda = null)
     {
         Validar(k);
         if (Terminada) return;
@@ -37,7 +45,16 @@ public sealed class Motor
         double cadencia = e.VelocidadMs / desarrollo * 60;
 
         double potencia = 0, penalizacion = 1;
-        if (cadencia <= Fisiologia.CadenciaLimite)
+        if (ayuda?.PotenciaW is double pedida)
+        {
+            // Siguiendo rueda: se pide justo lo necesario, hasta donde den las fuerzas.
+            var aTope = k with { Intensidad = 10, Postura = Postura.Sentado };
+            double tope = e.ReservaJ <= 0 ? ftp
+                : Fisiologia.PotenciaPedida(_ciclista, aTope, ftpBase, e.ReservaJ) * animo;
+            potencia = Math.Min(pedida, tope);
+            if (cadencia > Fisiologia.CadenciaLimite) (potencia, cadencia) = (0, 0);
+        }
+        else if (cadencia <= Fisiologia.CadenciaLimite)
         {
             double factor = Fisiologia.FactorCadencia(cadencia, k);
             penalizacion = 1 + 0.5 * (1 - factor);   // pedalear mal cansa mas
@@ -47,7 +64,7 @@ public sealed class Motor
         else cadencia = 0;   // va lanzado: rueda libre
 
         // Las piernas tardan en responder: cadencia y potencia cambian poco a poco.
-        double suave = Math.Min(1, dt / 1.5);
+        double suave = Math.Min(1, dt / (ayuda?.PotenciaW is null ? 1.5 : 0.5));
         cadencia = e.CadenciaRpm + (cadencia - e.CadenciaRpm) * suave;
         potencia = e.PotenciaW + (potencia - e.PotenciaW) * suave;
         double coste = potencia * penalizacion;
@@ -55,9 +72,11 @@ public sealed class Motor
         var condiciones = new Condiciones(
             _ciclista.PesoKg + _ciclista.Bicicleta.PesoKg, t.PendientePct, t.Carretera,
             k.Postura, k.Rebufo, _etapa.Viento.DeCara(t.Rumbo),
-            t.AltitudInicio + (e.DistanciaM - t.InicioM) * Math.Sin(Math.Atan(t.PendientePct / 100)));
+            t.AltitudInicio + (e.DistanciaM - t.InicioM) * Math.Sin(Math.Atan(t.PendientePct / 100)),
+            ayuda?.FactorAire);
         double v = Fisica.Avanzar(e.VelocidadMs, potencia, condiciones, dt);
         double limite = Curvas.Limite(_curvas, e.DistanciaM, t.PendientePct, _ciclista.Atributos.Habilidad);
+        limite = Math.Min(limite, ayuda?.LimiteMs ?? double.MaxValue);
         bool frenando = v > limite;
         if (frenando)
         {

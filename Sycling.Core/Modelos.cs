@@ -35,6 +35,22 @@ public sealed record Bicicleta
     public required int[] Pinones { get; init; }
     public double CircunferenciaRuedaM { get; init; } = 2.105;
 
+    /// <summary>Marcha que mas se acerca a esa cadencia, sin cruzar la cadena.</summary>
+    public (int Plato, int Pinon) MarchaPara(double velocidadMs, double cadencia)
+    {
+        var mejor = (Plato: Platos[0], Pinon: Pinones[0]);
+        double error = double.MaxValue;
+        foreach (var plato in Platos)
+            foreach (var pinon in Pinones)
+            {
+                if (plato == Platos.Max() ? pinon > 21 : pinon < 13) continue;
+                double desarrollo = Desarrollo(plato, pinon);
+                double e = Math.Abs(velocidadMs / desarrollo * 60 - cadencia) + desarrollo * 0.001;
+                if (e < error) (mejor, error) = ((plato, pinon), e);
+            }
+        return mejor;
+    }
+
     /// <summary>Metros que avanza la bici en una pedalada.</summary>
     public double Desarrollo(int plato, int pinon) => (double)plato / pinon * CircunferenciaRuedaM;
 }

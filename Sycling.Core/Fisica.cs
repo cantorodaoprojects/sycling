@@ -4,7 +4,7 @@ namespace Sycling.Core;
 public sealed record Condiciones(
     double MasaKg, double PendientePct, TipoCarretera Carretera,
     Postura Postura = Postura.Sentado, Rebufo Rebufo = Rebufo.Ninguno,
-    double VientoCaraMs = 0, double AltitudM = 0);
+    double VientoCaraMs = 0, double AltitudM = 0, double? FactorAire = null);
 
 public static class Fisica
 {
@@ -41,7 +41,7 @@ public static class Fisica
         double angulo = Math.Atan(c.PendientePct / 100);
         double peso = c.MasaKg * Gravedad;
         double aire = v + c.VientoCaraMs;
-        double aero = 0.5 * DensidadAire(c.AltitudM) * CdA(c.Postura) * aire * Math.Abs(aire) * FactorRebufo(c.Rebufo);
+        double aero = 0.5 * DensidadAire(c.AltitudM) * CdA(c.Postura) * aire * Math.Abs(aire) * (c.FactorAire ?? FactorRebufo(c.Rebufo));
         double rodadura = Crr(c.Carretera) * peso * Math.Cos(angulo);
         return rodadura + peso * Math.Sin(angulo) + aero;
     }

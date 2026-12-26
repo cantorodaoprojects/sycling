@@ -7,11 +7,15 @@ public partial class Grafico : Control
     private IReadOnlyList<Tramo> _tramos = null!;
     private double _distancia;
 
+    private IReadOnlyList<(double Distancia, Color Color)> _otros = [];
+
     /// <summary>Si es true muestra de 500 m atras a 1.500 m adelante.</summary>
     public bool Cerca { get; init; }
 
-    public void Mostrar(IReadOnlyList<Tramo> tramos, double distanciaM)
+    public void Mostrar(IReadOnlyList<Tramo> tramos, double distanciaM,
+        IEnumerable<(double, Color)>? otros = null)
     {
+        _otros = otros?.ToList() ?? [];
         _tramos = tramos;
         _distancia = distanciaM;
         QueueRedraw();
@@ -80,6 +84,9 @@ public partial class Grafico : Control
                 DrawLine(punto, punto + new Vector2(0, -28), Colors.Red, 3);
                 DrawString(fuente, punto + new Vector2(-10, -32), $"{Math.Abs(c.Giro):F0}°", fontSize: 13);
             }
+
+        foreach (var (d, color) in _otros)
+            DrawCircle(new Vector2(X(d), Y(d) - 5), 3, color);
 
         var ciclista = new Vector2(X(_distancia), Y(_distancia) - 7);
         DrawCircle(ciclista, 7, Colors.White);
