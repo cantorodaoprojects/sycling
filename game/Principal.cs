@@ -1,0 +1,181 @@
+using Godot;
+using Sycling.Core;
+
+/// <summary>Interfaz de pruebas: solo muestra datos y recoge ordenes. La simulacion esta en Core.</summary>
+public partial class Principal : Control
+{
+    private static readonly int[] Escalas = [1, 5, 20];
+    private static readonly string[] Campos =
+    [
+        "Velocidad", "Vatios", "Cadencia", "Pulsaciones",
+        "Marcha", "Intensidad", "Postura", "Rebufo",
+        "Pendiente", "Lo siguiente", "Viento", "Distancia", "Tiempo",
+    ];
+
+    private readonly Dictionary<string, Label> _valores = new();
+    private Etapa _etapa = null!;
+    private Ciclista _ciclista = null!;
+    private IReadOnlyList<Tramo> _tramos = null!;
+    private Motor _motor = null!;
+    private Mando _mando = null!;
+    private ProgressBar _reserva = null!;
+    private Label _aviso = null!;
+    private int _escala;
+    private bool _pausa;
+    private double _pendiente;   // tiempo real aun sin simular
+
+    public override void _Ready()
+    {
+        var raiz = new MarginContainer();
+        raiz.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        foreach (var lado in new[] { "left", "right", "top", "bottom" })
+            raiz.AddThemeConstantOverride("margin_" + lado, 20);
+        AddChild(raiz);
+        var columna = new VBoxContainer();
+        columna.AddThemeConstantOverride("separation", 12);
+        raiz.AddChild(columna);
+
+        _aviso = Texto("", 20);
+        columna.AddChild(_aviso);
+
+        try
+        {
+            var datos = ProjectSettings.GlobalizePath("res://").PathJoin("../data");
+            _etapa = Carga.Etapa(File.ReadAllText(datos.PathJoin("etapas/prueba.json")));
+            _ciclista = Carga.Ciclista(File.ReadAllText(datos.PathJoin("ciclistas/base.json")));
+        }
+        catch (Exception ex) when (ex is DatosInvalidosException or IOException)
+        {
+            _aviso.Text = ex.Message;
+            SetProcess(false);
+            SetProcessInput(false);
+            return;
+        }
+        _tramos = _etapa.Tramos();
+
+        var rejilla = new GridContainer { Columns = 4 };
+        rejilla.AddThemeConstantOverride("h_separation", 24);
+        foreach (var campo in Campos)
+        {
+            rejilla.AddChild(Texto(campo, 18));
+            var valor = Texto("", 26);
+            valor.CustomMinimumSize = new Vector2(250, 0);
+            _valores[campo] = valor;
+            rejilla.AddChild(valor);
+        }
+        columna.AddChild(rejilla);
+
+        columna.AddChild(Texto("Reserva de energía", 18));
+        _reserva = new ProgressBar { CustomMinimumSize = new Vector2(0, 28) };
+        columna.AddChild(_reserva);
+
+        var botones = new HFlowContainer();
+        columna.AddChild(botones);
+        Boton(botones, "Más duro (Arriba)", Key.Up);
+        Boton(botones, "Más suave (Abajo)", Key.Down);
+        Boton(botones, "Plato (P)", Key.P);
+        Boton(botones, "Menos (Izq.)", Key.Left);
+        Boton(botones, "Más (Der.)", Key.Right);
+        Boton(botones, "De pie (D)", Key.D);
+        Boton(botones, "Sentado (S)", Key.S);
+        Boton(botones, "Acoplado (A)", Key.A);
+        Boton(botones, "Rebufo (R)", Key.R);
+        Boton(botones, "Tiempo x1/x5/x20 (T)", Key.T);
+        Boton(botones, "Pausa (Espacio)", Key.Space);
+        Boton(botones, "Reiniciar (Intro)", Key.Enter);
+
+        Reiniciar();
+    }
+
+    private static Label Texto(string texto, int tamano)
+    {
+        var etiqueta = new Label { Text = texto };
+        etiqueta.AddThemeFontSizeOverride("font_size", tamano);
+        return etiqueta;
+    }
+
+    private void Boton(Container padre, string texto, Key tecla)
+    {
+        // Sin foco, para que las flechas y el espacio lleguen siempre al juego.
+        var boton = new Button { Text = texto, FocusMode = FocusModeEnum.None };
+        boton.Pressed += () => Orden(tecla);
+        padre.AddChild(boton);
+    }
+
+    public override void _Input(InputEvent evento)
+    {
+        if (evento is InputEventKey { Pressed: true, Echo: false } tecla)
+            Orden(tecla.Keycode);
+    }
+
+    private void Orden(Key tecla)
+    {
+        switch (tecla)
+        {
+            case Key.Up: _mando.MasDuro(); break;
+            case Key.Down: _mando.MasSuave(); break;
+            case Key.P: _mando.CambiarPlato(); break;
+            case Key.Left: _mando.Apretar(-1); break;
+            case Key.Right: _mando.Apretar(1); break;
+            case Key.D: _mando.Postura = Postura.DePie; break;
+            case Key.S: _mando.Postura = Postura.Sentado; break;
+            case Key.A: _mando.Postura = Postura.Acoplado; break;
+            case Key.R: _mando.CambiarRebufo(); break;
+            case Key.T: _escala = (_escala + 1) % Escalas.Length; break;
+            case Key.Space: _pausa = !_pausa; break;
+            case Key.Enter: Reiniciar(); return;
+            default: return;
+        }
+        Pintar();
+    }
+
+    private void Reiniciar()
+    {
+        _motor = new Motor(_etapa, _ciclista);
+        _mando = new Mando(_ciclista.Bicicleta);
+        _escala = 0;
+        _pendiente = 0;
+        _pausa = true;
+        Pintar();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (_pausa || _motor.Terminada) return;
+        _pendiente += Math.Min(delta, 0.25) * Escalas[_escala];
+        while (_pendiente >= Fisica.PasoS && !_motor.Terminada)
+        {
+            _motor.Paso(_mando.Controles);
+            _pendiente -= Fisica.PasoS;
+        }
+        Pintar();
+    }
+
+    private void Pintar()
+    {
+        var e = _motor.Estado;
+        var k = _mando.Controles;
+        var t = _motor.TramoActual;
+        int siguiente = _tramos.ToList().IndexOf(t) + 1;
+        double viento = _etapa.Viento.DeCara(t.Rumbo) * 3.6;
+
+        _valores["Velocidad"].Text = $"{e.VelocidadMs * 3.6:F1} km/h";
+        _valores["Vatios"].Text = $"{e.PotenciaW:F0} W";
+        _valores["Cadencia"].Text = $"{e.CadenciaRpm:F0} rpm";
+        _valores["Pulsaciones"].Text = $"{e.Pulsaciones:F0} ppm";
+        _valores["Marcha"].Text = $"{k.Plato} x {k.Pinon} ({_ciclista.Bicicleta.Desarrollo(k.Plato, k.Pinon):F1} m)";
+        _valores["Intensidad"].Text = $"{k.Intensidad}";
+        _valores["Postura"].Text = k.Postura == Postura.DePie ? "De pie" : k.Postura.ToString();
+        _valores["Rebufo"].Text = k.Rebufo switch { Rebufo.Rueda => "A rueda", Rebufo.Grupo => "En grupo", _ => "Solo" };
+        _valores["Pendiente"].Text = $"{t.PendientePct:F1} %";
+        _valores["Lo siguiente"].Text = siguiente < _tramos.Count
+            ? $"{_tramos[siguiente].PendientePct:F1} % en {(_tramos[siguiente].InicioM - e.DistanciaM) / 1000:F2} km"
+            : "Meta";
+        _valores["Viento"].Text = viento >= 0 ? $"{viento:F0} km/h en contra" : $"{-viento:F0} km/h a favor";
+        _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {_motor.LongitudM / 1000:F2} km";
+        _valores["Tiempo"].Text = $"{TimeSpan.FromSeconds(e.TiempoS):hh\\:mm\\:ss}  x{Escalas[_escala]}";
+        _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(_ciclista) * 100;
+        _aviso.Text = _motor.Terminada ? "META. Pulsa Intro para repetir."
+            : _pausa ? "En pausa. Pulsa Espacio para pedalear." : _etapa.Nombre;
+    }
+}
