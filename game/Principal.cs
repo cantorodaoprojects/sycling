@@ -6,10 +6,6 @@ using Sycling.Datos;
 public partial class Principal : Control
 {
     private static readonly int[] Escalas = [1, 5, 20];
-    // Lo que decides y como estas: en el lateral.
-    private static readonly string[] Propios =
-        ["Marcha", "Intensidad", "Posición", "Postura", "Cadencia", "Pulsaciones"];
-
     private static readonly string[] Campos =
         ["Velocidad", "Vatios", "Pendiente", "Viento", "Distancia", "Tiempo", "Grupo", "Puesto"];
 
@@ -19,6 +15,8 @@ public partial class Principal : Control
     public required int Dorsal { get; init; }
     public required Dificultad Dificultad { get; init; }
     private Peloton _peloton = null!;
+    private Participante _sel = null!;           // el corredor de tu equipo que manejas
+    private PanelEquipo _equipo = null!;
     private Carretera _carretera = null!;
     private Ciclista Ciclista => _peloton.Jugador.Ciclista;
     private Motor _motor => _peloton.Jugador.Motor;
@@ -34,7 +32,6 @@ public partial class Principal : Control
     private readonly DateTime _inicio = DateTime.Now;
     private Label _pie = null!;
     private IReadOnlyList<Tramo> _tramos = null!;
-    private Mando _mando = null!;
     private Resumen _resumen = null!;
     private PanelContainer _resultados = null!;
     private RichTextLabel _textoResultados = null!;
@@ -62,17 +59,14 @@ public partial class Principal : Control
         var columna = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columna.AddThemeConstantOverride("separation", 8);
         filas.AddChild(columna);
-        var lateral = new VBoxContainer { CustomMinimumSize = new Vector2(260, 0) };
+        var lateral = new VBoxContainer { CustomMinimumSize = new Vector2(280, 0) };
         filas.AddChild(lateral);
         _panel = new PanelCarrera { BbcodeEnabled = true, SizeFlagsVertical = SizeFlags.ExpandFill };
-        _panel.AddThemeFontSizeOverride("normal_font_size", 14);
+        _panel.AddThemeFontSizeOverride("normal_font_size", 13);
         lateral.AddChild(_panel);
         lateral.AddChild(new HSeparator());
-        lateral.AddChild(Texto("Tu corredor", 16));
-        var propios = new GridContainer { Columns = 2 };
-        propios.AddThemeConstantOverride("h_separation", 14);
-        foreach (var campo in Propios) Dato(propios, campo);
-        lateral.AddChild(propios);
+        _equipo = new PanelEquipo { Orden = Orden };
+        lateral.AddChild(_equipo);
 
         _aviso = Texto("", 16);
         columna.AddChild(_aviso);
@@ -84,9 +78,13 @@ public partial class Principal : Control
         foreach (var campo in Campos) Dato(rejilla, campo);
         columna.AddChild(rejilla);
 
-        _cerca = new Grafico { Cerca = true };
-        _etapaEntera = new Grafico { CustomMinimumSize = new Vector2(0, 140), Recuadro = _cerca };
-        columna.AddChild(_etapaEntera);
+        // La etapa entera y, a su derecha, lo que viene.
+        var perfiles = new HBoxContainer { CustomMinimumSize = new Vector2(0, 140) };
+        _etapaEntera = new Grafico { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsStretchRatio = 2.6f };
+        _cerca = new Grafico { Cerca = true, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        perfiles.AddChild(_etapaEntera);
+        perfiles.AddChild(_cerca);
+        columna.AddChild(perfiles);
 
         // La carretera se queda con el espacio que sobre.
         _carretera = new Carretera { CustomMinimumSize = new Vector2(0, 240), SizeFlagsVertical = SizeFlags.ExpandFill };
@@ -100,22 +98,16 @@ public partial class Principal : Control
 
         var botones = new HFlowContainer();
         columna.AddChild(botones);
-        Boton(botones, "Más duro (Arriba)", Key.Up);
-        Boton(botones, "Más suave (Abajo)", Key.Down);
-        Boton(botones, "Plato (P)", Key.P);
-        Boton(botones, "Menos (Izq.)", Key.Left);
-        Boton(botones, "Más (Der.)", Key.Right);
-        Boton(botones, "De pie (D)", Key.D);
-        Boton(botones, "Sentado (S)", Key.S);
-        Boton(botones, "Acoplado (A)", Key.A);
-        Boton(botones, "Cabeza/medio/cola (C)", Key.C);
-        Boton(botones, "Relevos (V)", Key.V);
         Boton(botones, "Zoom (Z)", Key.Z);
         Boton(botones, "Tiempo x1/x5/x20 (T)", Key.T);
         Boton(botones, "Pausa (Espacio)", Key.Space);
         Boton(botones, "Reiniciar (Intro)", Key.Enter);
         Boton(botones, "Siguiente etapa (N)", Key.N);
         Boton(botones, "Menú (Esc)", Key.Escape);
+
+        var ayuda = Texto("1-6 corredor  ·  V modo  ·  C posición  ·  D S A postura  ·  ↑↓ piñón  ·  P plato  ·  ←→ intensidad", 12);
+        ayuda.Modulate = new Color(1, 1, 1, 0.65f);
+        columna.AddChild(ayuda);
 
         // Panel de resultados, centrado y oculto hasta llegar a meta.
         var centro = new CenterContainer { MouseFilter = MouseFilterEnum.Ignore };
@@ -182,22 +174,22 @@ public partial class Principal : Control
     {
         switch (tecla)
         {
-            case Key.Up: _mando.MasDuro(); break;
-            case Key.Down: _mando.MasSuave(); break;
-            case Key.P: _mando.CambiarPlato(); break;
-            case Key.Left: _mando.Apretar(-1); break;
-            case Key.Right: _mando.Apretar(1); break;
-            case Key.D: _mando.Postura = Postura.DePie; break;
-            case Key.S: _mando.Postura = Postura.Sentado; break;
-            case Key.A: _mando.Postura = Postura.Acoplado; break;
-            case Key.C: _peloton.Colocacion = (Colocacion)(((int)_peloton.Colocacion + 1) % 3); break;
-            case Key.Z: _carretera.CambiarZoom(); break;
-            case Key.V:
-                // Al pasar a relevos se conserva la marcha que puso el automatico.
-                if (!_peloton.DaRelevos && _peloton.Jugador.Controles is { } actual)
-                    _mando.Adoptar(actual.Plato, actual.Pinon);
-                _peloton.DaRelevos = !_peloton.DaRelevos;
+            case >= Key.Key1 and <= Key.Key6:
+                int numero = (int)(tecla - Key.Key1);
+                if (numero < _peloton.Equipo.Count) _sel = _peloton.Equipo[numero];
                 break;
+            // Marcha e intensidad solo cuentan con el corredor en manual.
+            case Key.Up: if (_sel.Manual) _sel.Mando!.MasDuro(); break;
+            case Key.Down: if (_sel.Manual) _sel.Mando!.MasSuave(); break;
+            case Key.P: if (_sel.Manual) _sel.Mando!.CambiarPlato(); break;
+            case Key.Left: if (_sel.Manual) _sel.Mando!.Apretar(-1); break;
+            case Key.Right: if (_sel.Manual) _sel.Mando!.Apretar(1); break;
+            case Key.D: _sel.Mando!.Postura = Postura.DePie; break;
+            case Key.S: _sel.Mando!.Postura = Postura.Sentado; break;
+            case Key.A: _sel.Mando!.Postura = Postura.Acoplado; break;
+            case Key.C: _peloton.CambiarColocacion(_sel); break;
+            case Key.V: _peloton.CambiarModo(_sel); break;
+            case Key.Z: _carretera.CambiarZoom(); break;
             case Key.T: _escala = (_escala + 1) % Escalas.Length; break;
             case Key.Space: _pausa = !_pausa; break;
             case Key.Enter: Reiniciar(); return;
@@ -221,10 +213,10 @@ public partial class Principal : Control
         _peloton = new Peloton(_etapa, Corredores.Select(c => (c.Dorsal, c.Equipo,
                 c.Ciclista with { Cansancio = _historial.Cansancio(_numero, c.Dorsal, c.Ciclista.Atributos.Recuperacion) })), Dorsal,
             Dificultad, System.Environment.TickCount);
+        _sel = _peloton.Jugador;
         _resumen = new Resumen();
         _registrada = false;
         _tabla = 0;
-        _mando = new Mando(Ciclista.Bicicleta);
         _escala = 0;
         _pendiente = 0;
         _pausa = true;
@@ -237,7 +229,7 @@ public partial class Principal : Control
         _pendiente += Math.Min(delta, 0.25) * Escalas[_escala];
         while (_pendiente >= Fisica.PasoS && !_motor.Terminada)
         {
-            _peloton.Paso(_mando.Controles);
+            _peloton.Paso(_peloton.Jugador.Mando!.Controles);
             _resumen.Anotar(_motor.Estado);
             _pendiente -= Fisica.PasoS;
         }
@@ -245,19 +237,19 @@ public partial class Principal : Control
         {
             // Los que faltan llegan de golpe, para tener la clasificacion completa.
             for (int i = 0; i < 100_000 && _peloton.Participantes.Any(p => p.LlegadaS is null); i++)
-                _peloton.Paso(_mando.Controles);
+                _peloton.Paso(_peloton.Jugador.Mando!.Controles);
         }
         Pintar();
     }
 
     private string Cabecera() =>
-        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(Ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %  |  cansancio {(Ciclista.Frescura - 1) * 100:0.0;-0.0;0} %";
+        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(_sel.Ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %  |  cansancio {(_sel.Ciclista.Frescura - 1) * 100:0.0;-0.0;0} %";
 
     private Color ColorDe(int dorsal) => new(Corredores.First(c => c.Dorsal == dorsal).Color);
 
     private string TextoGrupo()
     {
-        var yo = _peloton.Jugador;
+        var yo = _sel;
         int grupos = _peloton.Participantes.Where(p => p.LlegadaS is null).Select(p => p.Grupo).DefaultIfEmpty(1).Max();
         if (yo.Grupo <= 1) return $"cabeza, {yo.EnGrupo} corredores";
         double lider = _peloton.Participantes.Max(p => p.Estado.DistanciaM);
@@ -334,23 +326,15 @@ public partial class Principal : Control
 
     private void Pintar()
     {
-        var e = _motor.Estado;
-        var yo = _peloton.Jugador;
-        var mio = yo.Controles ?? _mando.Controles;   // la marcha que lleva de verdad
-        var k = _mando.Controles with { Plato = mio.Plato, Pinon = mio.Pinon };
-        bool automatico = !_peloton.DaRelevos && yo.EnGrupo > 1;
-        var t = _motor.TramoActual;
+        var motor = _sel.Motor;
+        var e = motor.Estado;
+        var yo = _sel;
+        var t = motor.TramoActual;
         int siguiente = _tramos.ToList().IndexOf(t) + 1;
         double viento = _etapa.Viento.DeCara(t.Rumbo) * 3.6;
 
         _valores["Velocidad"].Text = $"{e.VelocidadMs * 3.6:F1} km/h";
         _valores["Vatios"].Text = $"{e.PotenciaW:F0} W";
-        _valores["Cadencia"].Text = $"{e.CadenciaRpm:F0} rpm";
-        _valores["Pulsaciones"].Text = $"{e.Pulsaciones:F0} ppm";
-        _valores["Marcha"].Text = $"{k.Plato} x {k.Pinon}";
-        _valores["Intensidad"].Text = automatico ? "automática" : $"{k.Intensidad}";
-        _valores["Postura"].Text = k.Postura == Postura.DePie ? "De pie" : k.Postura.ToString();
-        _valores["Posición"].Text = $"{_peloton.Colocacion}, {(_peloton.DaRelevos ? "relevos" : "a rueda")}";
         int puesto = _peloton.Clasificacion().ToList().IndexOf(yo) + 1;
         _valores["Puesto"].Text = $"{puesto} de {_peloton.Participantes.Count}";
         _valores["Grupo"].Text = TextoGrupo();
@@ -359,12 +343,13 @@ public partial class Principal : Control
             ? $"{_tramos[siguiente].PendientePct:F1} % en {(_tramos[siguiente].InicioM - e.DistanciaM) / 1000:F2} km"
             : "Meta";
         _valores["Viento"].Text = viento >= 0 ? $"{viento:F0} km/h en contra" : $"{-viento:F0} km/h a favor";
-        _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {_motor.LongitudM / 1000:F2} km";
+        _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {motor.LongitudM / 1000:F2} km";
         _valores["Tiempo"].Text = $"{TimeSpan.FromSeconds(e.TiempoS):hh\\:mm\\:ss}  x{Escalas[_escala]}";
         _etapaEntera.Mostrar(_tramos, e.DistanciaM,
             GrupoEnCarrera.De(_peloton).Select(g => (g.FrenteM, g.Corredores.Count)));
         _cerca.Mostrar(_tramos, e.DistanciaM);
-        _carretera.Mostrar(_peloton, ColorDe);
+        _carretera.Mostrar(_peloton, _sel, ColorDe);
+        _equipo.Mostrar(_peloton, _sel, ColorDe);
         ulong ahora = Time.GetTicksMsec();
         if (_pausa || _motor.Terminada || ahora - _refresco > 300)
         {
@@ -374,7 +359,7 @@ public partial class Principal : Control
         var curva = Curvas.De(_tramos).FirstOrDefault(c => c.PosicionM > e.DistanciaM);
         string textoCurva = e.Frenando ? "FRENANDO"
             : curva is null ? "-"
-            : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, Ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
+            : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, _sel.Ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
         _resultados.Visible = _motor.Terminada;
         if (_motor.Terminada) PintarResultados();
         _cerca.Leyenda =
@@ -382,7 +367,7 @@ public partial class Principal : Control
             $"Lo siguiente: {proximo}",
             textoCurva == "FRENANDO" ? "FRENANDO" : $"Curva: {textoCurva}",
         ];
-        _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(Ciclista) * 100;
+        _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(_sel.Ciclista) * 100;
         _aviso.Text = _motor.Terminada ? "META"
             : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();
     }

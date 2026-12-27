@@ -17,7 +17,9 @@ public partial class Carretera : Control
         QueueRedraw();
     }
 
-    public void Mostrar(Peloton peloton, Func<int, Color> color)
+    private Participante? _sel;
+
+    public void Mostrar(Peloton peloton, Participante seleccionado, Func<int, Color> color)
     {
         // Carrera nueva: se olvidan las posiciones anteriores.
         if (peloton != _peloton)
@@ -25,7 +27,8 @@ public partial class Carretera : Control
             _posiciones.Clear();
             _alturas.Clear();
         }
-        (_peloton, _color) = (peloton, color);
+        if (seleccionado != _sel) _posiciones.Clear();
+        (_peloton, _color, _sel) = (peloton, color, seleccionado);
         QueueRedraw();
     }
 
@@ -34,7 +37,7 @@ public partial class Carretera : Control
         if (_peloton is null) return;
         float metros = Vistas[_vista];
         var fuente = ThemeDB.FallbackFont;
-        var yo = _peloton.Jugador;
+        var yo = _sel!;   // la vista sigue al corredor seleccionado
         // La calzada va en el centro; lo que sobra son las cunetas.
         float ancho = Math.Min(Size.Y - 32, 170);
         float arriba = (Size.Y - ancho) / 2 - 14, abajo = (Size.Y + ancho) / 2 + 14;

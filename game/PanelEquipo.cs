@@ -1,0 +1,99 @@
+using Godot;
+using Sycling.Core;
+
+/// <summary>Tu equipo: eliges corredor y le das ordenes.</summary>
+public partial class PanelEquipo : VBoxContainer
+{
+    /// <summary>Las ordenes son las mismas teclas del teclado.</summary>
+    public required Action<Key> Orden { get; init; }
+
+    private readonly List<Button> _corredores = [];
+    private readonly List<Button> _posturas = [];
+    private readonly List<Button> _deManual = [];
+    private Label _ficha = null!;
+    private Button _modo = null!;
+    private Button _posicion = null!;
+    private Transmision _transmision = null!;
+
+    public override void _Ready()
+    {
+        AddThemeConstantOverride("separation", 3);
+        for (int i = 0; i < 6; i++)
+        {
+            var boton = Boton(this, "", Key.Key1 + i);
+            boton.Alignment = HorizontalAlignment.Left;
+            _corredores.Add(boton);
+        }
+        _ficha = new Label();
+        _ficha.AddThemeFontSizeOverride("font_size", 12);
+        AddChild(_ficha);
+
+        var modo = Fila();
+        _modo = Boton(modo, "", Key.V);
+        _posicion = Boton(modo, "", Key.C);
+
+        var posturas = Fila();
+        _posturas.Add(Boton(posturas, "De pie", Key.D));
+        _posturas.Add(Boton(posturas, "Sentado", Key.S));
+        _posturas.Add(Boton(posturas, "Acoplado", Key.A));
+
+        _transmision = new Transmision { CustomMinimumSize = new Vector2(270, 108) };
+        AddChild(_transmision);
+
+        var marchas = Fila();
+        _deManual.Add(Boton(marchas, "Piñón ↑", Key.Up));
+        _deManual.Add(Boton(marchas, "Piñón ↓", Key.Down));
+        _deManual.Add(Boton(marchas, "Plato", Key.P));
+        _deManual.Add(Boton(marchas, "−", Key.Left));
+        _deManual.Add(Boton(marchas, "+", Key.Right));
+    }
+
+    private HBoxContainer Fila()
+    {
+        var fila = new HBoxContainer();
+        AddChild(fila);
+        return fila;
+    }
+
+    private Button Boton(Container padre, string texto, Key tecla)
+    {
+        // Sin foco, para que las teclas lleguen siempre al juego.
+        var boton = new Button { Text = texto, FocusMode = FocusModeEnum.None, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        boton.AddThemeFontSizeOverride("font_size", 12);
+        boton.Pressed += () => Orden(tecla);
+        padre.AddChild(boton);
+        return boton;
+    }
+
+    public void Mostrar(Peloton peloton, Participante sel, Func<int, Color> color)
+    {
+        for (int i = 0; i < _corredores.Count; i++)
+        {
+            _corredores[i].Visible = i < peloton.Equipo.Count;
+            if (i >= peloton.Equipo.Count) continue;
+            var p = peloton.Equipo[i];
+            string donde = p.LlegadaS is not null ? "meta" : $"g{p.Grupo}";
+            double reserva = p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista) * 100;
+            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}  ·  {reserva:F0} %{(p.Manual ? "  M" : "")}";
+            _corredores[i].AddThemeColorOverride("font_color", p == sel ? Colors.White : color(p.Dorsal).Lightened(0.5f));
+        }
+
+        var a = sel.Ciclista.Atributos;
+        var e = sel.Estado;
+        _ficha.Text = $"{sel.Ciclista.Nombre}  ({sel.Papel}, {sel.Ciclista.PesoKg:F0} kg)\n" +
+            $"Esc {a.Escalador}  Rod {a.Rodador}  Spr {a.Sprint}  Res {a.Resistencia}  Hab {a.Habilidad}\n" +
+            $"Cadencia {e.CadenciaRpm:F0} rpm  ·  {e.Pulsaciones:F0} ppm  ·  {e.PotenciaW:F0} W";
+        _modo.Text = sel.Manual ? "Modo: manual (V)" : "Modo: automático (V)";
+        _posicion.Text = $"Sitio: {sel.Colocacion?.ToString() ?? "libre"} (C)";
+
+        var postura = sel.Mando!.Postura;
+        Postura[] orden = [Postura.DePie, Postura.Sentado, Postura.Acoplado];
+        for (int i = 0; i < 3; i++)
+            _posturas[i].Modulate = orden[i] == postura ? new Color(1f, 0.75f, 0.2f) : Colors.White;
+
+        // En manual, lo que has ordenado; en automatico, lo que lleva de verdad.
+        var controles = sel.Manual ? sel.Mando.Controles : sel.Controles ?? sel.Mando.Controles;
+        _transmision.Mostrar(sel.Ciclista.Bicicleta, controles, sel.Manual);
+        _deManual.ForEach(b => b.Disabled = !sel.Manual);
+    }
+}
