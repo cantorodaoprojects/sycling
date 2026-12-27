@@ -71,7 +71,7 @@ public sealed class IA(Dificultad dificultad, int semilla)
         if (_azar.NextDouble() > Segun(0.03, 0.08, 0.12)) return null;
 
         double minima = Segun(0.4, 0.6, 0.7);
-        var candidatos = grupo.Where(p => p != jugador && Reserva(p) > minima
+        var candidatos = grupo.Where(p => p != jugador && !p.Manual && p.Colocacion is null && Reserva(p) > minima
             && (dificultad == Dificultad.Facil || p.Papel is Papel.Escalador or Papel.Lider
                 || pendiente <= 4 && p.Papel == Papel.Rodador)).ToList();
         return candidatos.Count == 0 ? null : candidatos[_azar.Next(candidatos.Count)];

@@ -2,8 +2,7 @@ using Godot;
 using Sycling.Core;
 
 /// <summary>
-/// El perfil de la etapa. Con Cerca muestra solo lo que viene, y se usa como
-/// recuadro superpuesto al perfil entero.
+/// El perfil de la etapa. Con Cerca muestra solo lo que viene.
 /// </summary>
 public partial class Grafico : Control
 {
@@ -18,34 +17,13 @@ public partial class Grafico : Control
     /// <summary>Lineas de texto del recuadro (lo siguiente, la curva...).</summary>
     public IReadOnlyList<string> Leyenda { get; set; } = [];
 
-    /// <summary>Recuadro que se coloca encima, a la derecha o a la izquierda.</summary>
-    public Grafico? Recuadro { get; init; }
-
-    public override void _Ready()
-    {
-        if (Recuadro is not null) AddChild(Recuadro);
-    }
-
     public void Mostrar(IReadOnlyList<Tramo> tramos, double distanciaM,
         IEnumerable<(double, int)>? grupos = null)
     {
         _grupos = grupos?.ToList() ?? [];
         _tramos = tramos;
         _distancia = distanciaM;
-        ColocarRecuadro();
         QueueRedraw();
-    }
-
-    private void ColocarRecuadro()
-    {
-        if (Recuadro is null) return;
-        double total = _tramos[^1].InicioM + _tramos[^1].LongitudM;
-        // Si tu o la cabeza de carrera quedais debajo, el recuadro pasa a la izquierda.
-        double delante = _grupos.Select(g => g.Distancia).Append(_distancia).Max();
-        var tamano = new Vector2(Size.X * 0.40f, Size.Y - 24);
-        bool izquierda = delante / total > 0.57;
-        Recuadro.Size = tamano;
-        Recuadro.Position = new Vector2(izquierda ? 4 : Size.X - tamano.X - 4, 4);
     }
 
     public override void _Draw()

@@ -20,6 +20,11 @@ public sealed class Participante(int dorsal, string equipo, Ciclista ciclista, M
     internal double AtaqueS;                       // cuanto lleva viendo un ataque
     internal double AtacaHastaS;                   // mientras dure, va por libre
     public Papel Papel { get; internal set; } = Papel.Gregario;
+
+    // Solo para los de tu equipo: lo que les ordenas.
+    public Mando? Mando { get; internal set; }
+    public bool Manual { get; internal set; }                 // manual = mandan sus controles (relevos)
+    public Colocacion? Colocacion { get; internal set; }      // sin valor: decide la IA
 }
 
 /// <summary>
@@ -40,8 +45,36 @@ public sealed class Peloton
     public double TiempoS { get; private set; }
     public double LongitudM => Jugador.Motor.LongitudM;
 
-    public Colocacion Colocacion { get; set; } = Colocacion.Medio;
-    public bool DaRelevos { get; set; }
+    /// <summary>Tus seis corredores, por dorsal.</summary>
+    public IReadOnlyList<Participante> Equipo { get; }
+
+    public Colocacion Colocacion
+    {
+        get => Jugador.Colocacion ?? Colocacion.Medio;
+        set => Jugador.Colocacion = value;
+    }
+    public bool DaRelevos { get => Jugador.Manual; set => Jugador.Manual = value; }
+
+    /// <summary>Pasa de automatico a manual, o al reves. En manual conserva la marcha que llevaba.</summary>
+    public void CambiarModo(Participante p)
+    {
+        if (p.Mando is null) return;
+        if (!p.Manual && p.Controles is { } actual) p.Mando.Adoptar(actual.Plato, actual.Pinon);
+        p.Manual = !p.Manual;
+    }
+
+    /// <summary>Cabeza, medio, cola. Los companeros pueden volver a dejarlo en manos de la IA.</summary>
+    public void CambiarColocacion(Participante p)
+    {
+        if (p.Mando is null) return;
+        p.Colocacion = p.Colocacion switch
+        {
+            null => Colocacion.Cabeza,
+            Colocacion.Cabeza => Colocacion.Medio,
+            Colocacion.Medio => Colocacion.Cola,
+            _ => p == Jugador ? Colocacion.Cabeza : null,
+        };
+    }
 
     public Peloton(Etapa etapa, IEnumerable<(int Dorsal, string Equipo, Ciclista Ciclista)> corredores, int dorsalJugador,
         Dificultad dificultad = Dificultad.Normal, int semilla = 1)
@@ -55,6 +88,9 @@ public sealed class Peloton
         }
         Jugador = _todos.Single(p => p.Dorsal == dorsalJugador);
         IA.RepartirPapeles(_todos);
+        Equipo = _todos.Where(p => p.Equipo == Jugador.Equipo).OrderBy(p => p.Dorsal).ToList();
+        foreach (var p in Equipo) p.Mando = new Mando(p.Ciclista.Bicicleta);
+        Jugador.Colocacion = Colocacion.Medio;
         Agrupar();
     }
 
@@ -78,14 +114,14 @@ public sealed class Peloton
                 Ataques++;
             }
 
-            // Los sitios se cuentan desde quien tira, o desde el jugador si va delante dando relevos.
-            bool delante = DaRelevos && grupo.Contains(Jugador)
-                && Jugador.Estado.DistanciaM > tirador.Estado.DistanciaM;
-            // Hay ataque si el jugador ademas va claramente mas rapido, o si ataca un rival.
-            var atacante = delante && Jugador.Estado.VelocidadMs > tirador.Estado.VelocidadMs + 0.8
-                ? Jugador
-                : grupo.Where(p => p.AtacaHastaS > TiempoS).MaxBy(p => p.Estado.DistanciaM);
-            var referencia = delante && atacante != Jugador ? Jugador : tirador;
+            // Los sitios se cuentan desde quien tira, o desde tu corredor en manual si va delante.
+            var mandado = grupo.Where(p => p.Manual && p.Estado.DistanciaM > tirador.Estado.DistanciaM)
+                .MaxBy(p => p.Estado.DistanciaM);
+            // Hay ataque si ese ademas va claramente mas rapido, o si ataca un rival.
+            var atacante = mandado is not null && mandado.Estado.VelocidadMs > tirador.Estado.VelocidadMs + 0.8
+                ? mandado
+                : grupo.Where(p => p.AtacaHastaS > TiempoS && !p.Manual).MaxBy(p => p.Estado.DistanciaM);
+            var referencia = mandado is not null && atacante != mandado ? mandado : tirador;
 
             var sitios = Ordenar(grupo, referencia);
             var equiposDelante = grupos.Where(g => g[0].Grupo < grupo[0].Grupo)
@@ -97,8 +133,10 @@ public sealed class Peloton
             {
                 bool esprinta = p != Jugador
                     && LongitudM - p.Estado.DistanciaM < _ia.SprintM && IA.Reserva(p) > 0.1;
-                if (p == Jugador && (DaRelevos || grupo.Count == 1))
-                    Mover(p, jugador, new Ayuda(FactorAire(p, grupo)), dt);
+                var suyos = p == Jugador ? jugador : p.Mando?.Controles;
+                var postura = suyos?.Postura ?? Postura.Sentado;
+                if (suyos is not null && (p.Manual || p == Jugador && grupo.Count == 1))
+                    Mover(p, suyos, new Ayuda(FactorAire(p, grupo)), dt);
                 else if (esprinta)
                     Lanzarse(p, grupo, 10, dt);
                 else if (p.AtacaHastaS > TiempoS)
@@ -110,11 +148,11 @@ public sealed class Peloton
                     p.AtaqueS = sale ? p.AtaqueS + dt : 0;
                     sale = sale && p.AtaqueS > _ia.Reaccion(p);
                     if (sale)
-                        Seguir(p, atacante!, grupo, 2, jugador.Postura, dt);
+                        Seguir(p, atacante!, grupo, 2, postura, dt);
                     else if (p == referencia)
                         Marcar(p, grupo, caza, dt);
                     else
-                        Seguir(p, referencia, grupo, sitios[p], jugador.Postura, dt);
+                        Seguir(p, referencia, grupo, sitios[p], postura, dt);
                 }
             }
         }
@@ -144,12 +182,12 @@ public sealed class Peloton
     {
         // Subiendo marcan el ritmo los mejores escaladores; en llano, los rodadores.
         bool subida = grupo[0].Motor.TramoActual.PendientePct > 3;
-        var candidatos = grupo.Where(p => p != Jugador)
+        var candidatos = grupo.Where(p => p != Jugador && !p.Manual && p.Colocacion is null)   // con sitio ordenado no tiran
             .OrderByDescending(p => p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista) > 0.5)
             .ThenByDescending(p => subida ? p.Ciclista.Atributos.Escalador : p.Ciclista.Atributos.Rodador)
             .ThenBy(p => p.Dorsal)   // desempate fijo: si no, el relevo salta a cada paso
             .ToList();
-        if (candidatos.Count == 0) return Jugador;
+        if (candidatos.Count == 0) return grupo[0];
         int frescos = Math.Max(1, candidatos.Count / 4);
         return candidatos[(int)(TiempoS / RelevoS) * 7 % frescos];
     }
@@ -200,17 +238,18 @@ public sealed class Peloton
     /// </summary>
     private Dictionary<Participante, double> Ordenar(List<Participante> grupo, Participante referencia)
     {
-        var orden = grupo.Where(p => p != referencia && p != Jugador)
+        var orden = grupo.Where(p => p != referencia && p.Colocacion is null)
             .OrderBy(p => p.Dorsal * 29 % 97).ThenBy(p => p.Dorsal).ToList();
-        if (grupo.Contains(Jugador) && Jugador != referencia)
+        // Los que tienen sitio ordenado se meten donde toca.
+        foreach (var p in grupo.Where(p => p != referencia && p.Colocacion is not null).OrderBy(p => p.Dorsal))
         {
-            int sitio = Colocacion switch
+            int sitio = p.Colocacion switch
             {
                 Colocacion.Cabeza => Math.Min(2, orden.Count),
                 Colocacion.Medio => orden.Count / 2,
                 _ => orden.Count,
             };
-            orden.Insert(sitio, Jugador);
+            orden.Insert(sitio, p);
         }
         orden.Insert(0, referencia);
 
