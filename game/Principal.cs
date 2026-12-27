@@ -36,6 +36,8 @@ public partial class Principal : Control
     private Label _aviso = null!;
     private Grafico _etapaEntera = null!;
     private Grafico _cerca = null!;
+    private PanelCarrera _panel = null!;
+    private double _refresco;   // el panel se rehace pocas veces por segundo
     private int _escala;
     private bool _pausa;
     private double _pendiente;   // tiempo real aun sin simular
@@ -48,9 +50,14 @@ public partial class Principal : Control
         foreach (var lado in new[] { "left", "right", "top", "bottom" })
             raiz.AddThemeConstantOverride("margin_" + lado, 20);
         AddChild(raiz);
-        var columna = new VBoxContainer();
+        var filas = new HBoxContainer();
+        filas.AddThemeConstantOverride("separation", 16);
+        raiz.AddChild(filas);
+        var columna = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columna.AddThemeConstantOverride("separation", 8);
-        raiz.AddChild(columna);
+        filas.AddChild(columna);
+        _panel = new PanelCarrera { BbcodeEnabled = true, CustomMinimumSize = new Vector2(260, 0) };
+        filas.AddChild(_panel);
 
         _aviso = Texto("", 20);
         columna.AddChild(_aviso);
@@ -75,7 +82,7 @@ public partial class Principal : Control
         _cerca = new Grafico { Cerca = true, CustomMinimumSize = new Vector2(0, 90), SizeFlagsVertical = SizeFlags.ExpandFill };
         columna.AddChild(_cerca);
 
-        _carretera = new Carretera { CustomMinimumSize = new Vector2(0, 100) };
+        _carretera = new Carretera { CustomMinimumSize = new Vector2(0, 130) };
         columna.AddChild(_carretera);
 
         columna.AddChild(Texto("Reserva de energía", 18));
@@ -94,6 +101,7 @@ public partial class Principal : Control
         Boton(botones, "Acoplado (A)", Key.A);
         Boton(botones, "Cabeza/medio/cola (C)", Key.C);
         Boton(botones, "Relevos (V)", Key.V);
+        Boton(botones, "Zoom (Z)", Key.Z);
         Boton(botones, "Tiempo x1/x5/x20 (T)", Key.T);
         Boton(botones, "Pausa (Espacio)", Key.Space);
         Boton(botones, "Reiniciar (Intro)", Key.Enter);
@@ -158,6 +166,7 @@ public partial class Principal : Control
             case Key.S: _mando.Postura = Postura.Sentado; break;
             case Key.A: _mando.Postura = Postura.Acoplado; break;
             case Key.C: _peloton.Colocacion = (Colocacion)(((int)_peloton.Colocacion + 1) % 3); break;
+            case Key.Z: _carretera.CambiarZoom(); break;
             case Key.V: _peloton.DaRelevos = !_peloton.DaRelevos; break;
             case Key.T: _escala = (_escala + 1) % Escalas.Length; break;
             case Key.Space: _pausa = !_pausa; break;
@@ -248,9 +257,15 @@ public partial class Principal : Control
         _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {_motor.LongitudM / 1000:F2} km";
         _valores["Tiempo"].Text = $"{TimeSpan.FromSeconds(e.TiempoS):hh\\:mm\\:ss}  x{Escalas[_escala]}";
         _etapaEntera.Mostrar(_tramos, e.DistanciaM,
-            _peloton.Participantes.Select(p => (p.Estado.DistanciaM, ColorDe(p.Dorsal))));
+            GrupoEnCarrera.De(_peloton).Select(g => (g.FrenteM, g.Corredores.Count)));
         _cerca.Mostrar(_tramos, e.DistanciaM);
         _carretera.Mostrar(_peloton, ColorDe);
+        ulong ahora = Time.GetTicksMsec();
+        if (_pausa || _motor.Terminada || ahora - _refresco > 300)
+        {
+            _panel.Mostrar(_peloton, ColorDe);
+            _refresco = ahora;
+        }
         var curva = Curvas.De(_tramos).FirstOrDefault(c => c.PosicionM > e.DistanciaM);
         _valores["Curva"].Text = e.Frenando ? "FRENANDO"
             : curva is null ? "-"

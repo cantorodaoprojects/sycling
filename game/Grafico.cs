@@ -7,15 +7,15 @@ public partial class Grafico : Control
     private IReadOnlyList<Tramo> _tramos = null!;
     private double _distancia;
 
-    private IReadOnlyList<(double Distancia, Color Color)> _otros = [];
+    private IReadOnlyList<(double Distancia, int Cuantos)> _grupos = [];
 
     /// <summary>Si es true muestra de 500 m atras a 1.500 m adelante.</summary>
     public bool Cerca { get; init; }
 
     public void Mostrar(IReadOnlyList<Tramo> tramos, double distanciaM,
-        IEnumerable<(double, Color)>? otros = null)
+        IEnumerable<(double, int)>? grupos = null)
     {
-        _otros = otros?.ToList() ?? [];
+        _grupos = grupos?.ToList() ?? [];
         _tramos = tramos;
         _distancia = distanciaM;
         QueueRedraw();
@@ -85,8 +85,16 @@ public partial class Grafico : Control
                 DrawString(fuente, punto + new Vector2(-10, -32), $"{Math.Abs(c.Giro):F0}°", fontSize: 13);
             }
 
-        foreach (var (d, color) in _otros)
-            DrawCircle(new Vector2(X(d), Y(d) - 5), 3, color);
+        // Un punto por grupo, mas grande cuantos mas van, con su numero encima.
+        float anterior = float.MaxValue;
+        foreach (var (d, cuantos) in _grupos)
+        {
+            var punto = new Vector2(X(d), Y(d) - 7);
+            DrawCircle(punto, 3 + MathF.Sqrt(cuantos) * 0.7f, new Color(1, 0.85f, 0.2f));
+            if (anterior - punto.X < 22) continue;   // sin numeros amontonados
+            DrawString(fuente, punto + new Vector2(-6, -12), $"{cuantos}", fontSize: 12);
+            anterior = punto.X;
+        }
 
         var ciclista = new Vector2(X(_distancia), Y(_distancia) - 7);
         DrawCircle(ciclista, 7, Colors.White);

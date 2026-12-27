@@ -5,7 +5,7 @@ using Sycling.Datos;
 /// <summary>Pantalla de inicio: menu, seleccion de carrera y opciones.</summary>
 public partial class Menu : Control
 {
-    private static readonly Vector2I[] Resoluciones = [new(1100, 760), new(1280, 800), new(1600, 900)];
+    private static readonly Vector2I[] Resoluciones = [new(1366, 768), new(1600, 900), new(1920, 1080)];
 
     private readonly ConfigFile _opciones = new();
     private readonly AudioStreamPlayer _musica = new();
