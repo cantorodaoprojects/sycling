@@ -225,3 +225,20 @@ Multiplica la potencia entre 0,95 y 1,04 según la forma del ciclista y la difer
 ### Balance (cuando haya muchas partidas jugadas)
 - Comparar las tres dificultades y ajustar la IA.
 - Decidir la longitud de las etapas: las cortas van bien para partidas rápidas; para etapas largas habrá que revisar energía, fatiga y avituallamiento.
+
+## 10. Versión 0.3: interfaz, editor y calendario
+
+Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
+
+- [x] **1. Pantalla despejada:** datos arriba reducidos, tus datos en el lateral y un solo perfil con "lo que viene" superpuesto.
+- [ ] **2. Panel del equipo:** órdenes a los seis (manual o automático, postura, marcha e intensidad) y dibujo de platos, cadena y piñones. Las teclas actúan sobre el seleccionado.
+- [ ] **3. Carretera:** tipos de vía, curvas visibles y rosa de los vientos.
+- [ ] **4. Editor:** equipos, ciclistas y etapas. La base de datos pasa a mandar sobre los ficheros de `data`.
+- [ ] **5. Carreras y calendario.**
+
+### Ideas de futuro (carrera profesional)
+
+- Edad de los ciclistas y proyección (1-10) dinámica: mejora con buenos resultados; empeora con lesiones, dopaje o malos resultados UCI.
+- Clasificación UCI de temporada, con puntos por etapas y generales.
+- Carreras de un día, de varios días y las tres grandes.
+- Clasificaciones de la montaña y por puntos en las etapas.
