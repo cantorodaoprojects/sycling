@@ -62,6 +62,9 @@ public sealed record Viento
     public required double Direccion { get; init; }
 
     /// <summary>m/s de viento en contra para un rumbo dado (negativo = a favor).</summary>
+    public double Lateral(double rumbo) =>
+        Velocidad / 3.6 * Math.Abs(Math.Sin((Direccion - rumbo) * Math.PI / 180));
+
     public double DeCara(double rumbo) =>
         Velocidad / 3.6 * Math.Cos((Direccion - rumbo) * Math.PI / 180);
 }

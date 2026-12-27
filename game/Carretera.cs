@@ -4,8 +4,9 @@ using Sycling.Core;
 /// <summary>La carretera vista desde arriba, centrada en tu corredor. Se avanza hacia la derecha.</summary>
 public partial class Carretera : Control
 {
-    private static readonly float[] Vistas = [60, 150, 500];   // metros de lado a lado
+    private static readonly float[] Vistas = [50, 100, 400];   // metros de lado a lado
     private readonly Dictionary<int, float> _posiciones = new();
+    private readonly Dictionary<int, float> _alturas = new();
     private Peloton? _peloton;
     private Func<int, Color> _color = _ => Colors.White;
     private int _vista = 1;
@@ -19,7 +20,11 @@ public partial class Carretera : Control
     public void Mostrar(Peloton peloton, Func<int, Color> color)
     {
         // Carrera nueva: se olvidan las posiciones anteriores.
-        if (peloton != _peloton) _posiciones.Clear();
+        if (peloton != _peloton)
+        {
+            _posiciones.Clear();
+            _alturas.Clear();
+        }
         (_peloton, _color) = (peloton, color);
         QueueRedraw();
     }
@@ -53,8 +58,10 @@ public partial class Carretera : Control
             float relativa = _posiciones[p.Dorsal] = Math.Abs(real - antes) > 30 ? real : Mathf.Lerp(antes, real, 0.2f);
             float cx = (relativa / metros + 0.5f) * Size.X;
             if (cx < 0 || cx > Size.X) continue;
-            int carril = p.Dorsal * 7919 % 97 % 9;
-            var punto = new Vector2(cx, 16 + carril * (Size.Y - 32) / 8);
+            // Carril centrado; el paso de uno a otro tambien es suave.
+            float objetivo = Size.Y / 2 + (p.Carril - (p.Ancho - 1) / 2f) * (Size.Y - 32) / 6;
+            float cy = _alturas[p.Dorsal] = Mathf.Lerp(_alturas.GetValueOrDefault(p.Dorsal, objetivo), objetivo, 0.1f);
+            var punto = new Vector2(cx, cy);
 
             DrawLine(punto - new Vector2(9, 0), punto + new Vector2(9, 0), Colors.Black, 3);   // la bici
             if (p == yo) DrawCircle(punto, 10, Colors.Magenta);
