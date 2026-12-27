@@ -14,6 +14,10 @@ public sealed class Participante(int dorsal, string equipo, Ciclista ciclista, M
     public Controles Controles { get; internal set; } = null!;
     public int Grupo { get; internal set; }        // 1 = cabeza de carrera
     public int EnGrupo { get; internal set; }      // cuantos van en su grupo
+    public int Carril { get; internal set; }       // 0 = a un borde de la carretera
+    public int Ancho { get; internal set; } = 1;   // cuantos caben en paralelo en su grupo
+    internal double? RitmoVisto;                   // velocidad que cree que lleva quien tira
+    internal double AtaqueS;                       // cuanto lleva viendo un ataque
 }
 
 /// <summary>
@@ -56,19 +60,28 @@ public sealed class Peloton
         foreach (var grupo in grupos)
         {
             var tirador = Tirador(grupo);
-            // La referencia es quien tira, o el jugador si va por delante dando relevos.
-            var referencia = DaRelevos && grupo.Contains(Jugador)
-                && Jugador.Estado.DistanciaM > tirador.Estado.DistanciaM ? Jugador : tirador;
+            // Los sitios se cuentan desde quien tira, o desde el jugador si va delante dando relevos.
+            bool delante = DaRelevos && grupo.Contains(Jugador)
+                && Jugador.Estado.DistanciaM > tirador.Estado.DistanciaM;
+            // Si ademas va claramente mas rapido, es un ataque.
+            bool ataque = delante && Jugador.Estado.VelocidadMs > tirador.Estado.VelocidadMs + 0.8;
+            var referencia = delante && !ataque ? Jugador : tirador;
 
+            var sitios = Ordenar(grupo, referencia);
             foreach (var p in grupo)
             {
                 bool solo = grupo.Count == 1;
                 if (p == Jugador && (DaRelevos || solo))
                     Mover(p, jugador, new Ayuda(FactorAire(p, grupo)), dt);
                 else if (p == referencia)
-                    Marcar(p, referencia, grupo, dt);
+                    Marcar(p, grupo, dt);
                 else
-                    Seguir(p, referencia, grupo, jugador.Postura, dt);
+                {
+                    // Cada uno tarda lo suyo (de 2 a 8 segundos) en salir a por un ataque.
+                    p.AtaqueS = ataque ? p.AtaqueS + dt : 0;
+                    bool sale = ataque && p != Jugador && p.AtaqueS > 2 + p.Dorsal * 31 % 13 * 0.5;
+                    Seguir(p, sale ? Jugador : referencia, grupo, sale ? 2 : sitios[p], jugador.Postura, dt);
+                }
             }
         }
         TiempoS += dt;
@@ -107,14 +120,78 @@ public sealed class Peloton
         return candidatos[(int)(TiempoS / RelevoS) * 7 % frescos];
     }
 
-    private static double FactorAire(Participante p, List<Participante> grupo)
+    /// <summary>Cuantos ruedan en paralelo: menos en carreteras estrechas y a mucha velocidad.</summary>
+    public static int Ancho(TipoCarretera carretera, double velocidadMs)
     {
-        double d = p.Estado.DistanciaM;
-        int delante = grupo.Count(o => o != p && o.Estado.DistanciaM - d is > 0.3 and < 30);
-        return delante switch { 0 => 1.0, 1 => 0.70, < 5 => 0.62, < 15 => 0.55, _ => 0.50 };
+        int ancho = carretera switch
+        {
+            TipoCarretera.Pequena => 3,
+            TipoCarretera.Mediana => 5,
+            _ => 7,
+        };
+        if (velocidadMs > 16) return 2;              // bajando rapido, casi en fila
+        return velocidadMs > 12 ? Math.Min(ancho, 4) : ancho;
     }
 
-    private void Marcar(Participante p, Participante referencia, List<Participante> grupo, double dt)
+    /// <summary>
+    /// Parte de la resistencia del aire que queda. huecoM es la distancia a la rueda
+    /// de delante y delante, cuantos corredores le tapan.
+    /// </summary>
+    public static double Abrigo(double huecoM, int delante, double vientoLateralMs)
+    {
+        if (delante == 0) return 1;
+        double ahorro = delante switch { 1 => 0.30, < 5 => 0.38, < 15 => 0.45, _ => 0.50 };
+        double cerca = Math.Clamp((8 - huecoM) / 6, 0, 1);   // entero hasta 2 m, nada a 8 m
+        double lateral = 1 - 0.5 * Math.Min(1, vientoLateralMs / 8);
+        return 1 - ahorro * cerca * lateral;
+    }
+
+    private static double FactorAire(Participante p, List<Participante> grupo)
+    {
+        double d = p.Estado.DistanciaM, hueco = double.MaxValue;
+        int delante = 0;
+        foreach (var o in grupo)
+        {
+            double g = o.Estado.DistanciaM - d;
+            if (o == p || g is <= 0.3 or > 30) continue;
+            delante++;
+            hueco = Math.Min(hueco, g);
+        }
+        return Abrigo(hueco, delante, p.Motor.VientoLateralMs);
+    }
+
+    /// <summary>
+    /// Reparte los sitios del grupo en filas. Devuelve los metros que cada uno
+    /// quiere llevar por detras de quien tira, y le asigna carril.
+    /// </summary>
+    private Dictionary<Participante, double> Ordenar(List<Participante> grupo, Participante referencia)
+    {
+        var orden = grupo.Where(p => p != referencia && p != Jugador)
+            .OrderBy(p => p.Dorsal * 29 % 97).ThenBy(p => p.Dorsal).ToList();
+        if (grupo.Contains(Jugador) && Jugador != referencia)
+        {
+            int sitio = Colocacion switch
+            {
+                Colocacion.Cabeza => Math.Min(2, orden.Count),
+                Colocacion.Medio => orden.Count / 2,
+                _ => orden.Count,
+            };
+            orden.Insert(sitio, Jugador);
+        }
+        orden.Insert(0, referencia);
+
+        int ancho = Ancho(referencia.Motor.TramoActual.Carretera, referencia.Estado.VelocidadMs);
+        var sitios = new Dictionary<Participante, double>();
+        for (int i = 0; i < orden.Count; i++)
+        {
+            orden[i].Carril = i % ancho;
+            orden[i].Ancho = ancho;
+            sitios[orden[i]] = i / ancho * 2.2 + i % ancho * 0.25;
+        }
+        return sitios;
+    }
+
+    private void Marcar(Participante p, List<Participante> grupo, double dt)
     {
         var t = p.Motor.TramoActual;
         double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Estado.TrabajoJ);
@@ -125,14 +202,16 @@ public sealed class Peloton
         Mover(p, k, new Ayuda(FactorAire(p, grupo), ftp * parte), dt);
     }
 
-    private void Seguir(Participante p, Participante referencia, List<Participante> grupo, Postura posturaJugador, double dt)
+    private void Seguir(Participante p, Participante referencia, List<Participante> grupo,
+        double hueco, Postura posturaJugador, double dt)
     {
-        // Sitio que quiere ocupar, en metros por detras de quien tira.
-        double hueco = p != Jugador ? 2 + p.Dorsal * 29 % 40
-            : Colocacion switch { Colocacion.Cabeza => 3, Colocacion.Medio => 20, _ => 40 };
         double error = referencia.Estado.DistanciaM - hueco - p.Estado.DistanciaM;
         double v = p.Estado.VelocidadMs;
-        double deseada = Math.Max(1, referencia.Estado.VelocidadMs + Math.Clamp(error * 0.2, -0.7, 2.0));
+        // Nadie reacciona al instante: tarda entre 1 y 4 segundos en ver un cambio de ritmo.
+        double reaccion = 1 + p.Dorsal * 13 % 7 * 0.5;
+        double visto = p.RitmoVisto ?? referencia.Estado.VelocidadMs;
+        p.RitmoVisto = visto += (referencia.Estado.VelocidadMs - visto) * Math.Min(1, dt / reaccion);
+        double deseada = Math.Max(1, visto + Math.Clamp(error * 0.2, -0.7, 1.2));
 
         var k = Automaticos(p, p == Jugador ? posturaJugador : Postura.Sentado);
         var t = p.Motor.TramoActual;
@@ -142,7 +221,11 @@ public sealed class Peloton
             VientoCaraMs: p.Motor.VientoCaraMs, AltitudM: t.AltitudInicio, FactorAire: aire);
         double fuerza = Fisica.Resistencia(deseada, condiciones) + masa * (deseada - v);
         double potencia = Math.Max(0, fuerza * Math.Max(v, 2) / Fisica.Rendimiento);
-        Mover(p, k, new Ayuda(aire, potencia, deseada + 1), dt);
+        // Perseguir tiene un limite: nadie va a tope solo por no perder la rueda.
+        double reserva = p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista);
+        double limite = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Estado.TrabajoJ)
+            * (reserva > 0.3 ? 1.5 : 1.15);
+        Mover(p, k, new Ayuda(aire, Math.Min(potencia, limite), deseada + 1), dt);
     }
 
     /// <summary>Marcha automatica para una cadencia comoda.</summary>

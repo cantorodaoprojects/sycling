@@ -42,6 +42,18 @@ public class PelotonTests
         Assert.True(Puesto() > delante + 10);
     }
 
+    [Fact]
+    public void Un_ataque_fuerte_abre_hueco()
+    {
+        var p = Nuevo();
+        p.Colocacion = Colocacion.Cabeza;
+        Rodar(p, 120);
+        p.DaRelevos = true;
+        for (int i = 0; i < 300; i++) p.Paso(new Controles(54, 12, 10, Postura.DePie));
+        double perseguidor = p.Participantes.Where(x => x != p.Jugador).Max(x => x.Estado.DistanciaM);
+        Assert.True(p.Jugador.Estado.DistanciaM - perseguidor > 10);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(2)]

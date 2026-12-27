@@ -20,6 +20,7 @@ public sealed class Motor
     public double LongitudM => _tramos[^1].InicioM + _tramos[^1].LongitudM;
     public bool Terminada => Estado.DistanciaM >= LongitudM;
 
+    public double VientoLateralMs => _etapa.Viento.Lateral(TramoActual.Rumbo);
     public double VientoCaraMs => _etapa.Viento.DeCara(TramoActual.Rumbo);
 
     public Motor(Etapa etapa, Ciclista ciclista, double salidaM = 0)

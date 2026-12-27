@@ -173,6 +173,8 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
 - [x] **4. Pelotón:** corredores en carretera y rebufo según la posición.
 - [x] **5. Vista de carrera (2D):** pelotón, grupos, distancias y tu corredor.
 - [ ] **6. IA de rivales:** ritmo, relevos, ataques, sprint y ahorro.
+  - [x] 6a. Rebufo según la distancia, viento lateral, huecos al atacar y carriles.
+  - [ ] 6b. Decisiones de la IA, sprint final y dificultad (fácil, normal, difícil). Los rivales usan la misma física que el jugador: cambia su inteligencia, no sus fuerzas.
 - [ ] **7. Carrera por etapas:** selección, recuperación, clasificaciones y exportación.
 
 ### Colocación en el grupo (paso 4)
@@ -189,3 +191,10 @@ Multiplica la potencia entre 0,95 y 1,04 según la forma del ciclista y la difer
 
 - **Motivación dinámica:** durante la etapa, una parte calculada (la actual) más una parte aleatoria, para producir resultados inesperados.
 - Editor completo de la base de datos, calendario, órdenes de equipo, mejores gráficos o 3D y carrera profesional.
+
+### Interfaz (primeros pasos de la 0.3)
+
+- Seleccionar cualquier corredor del equipo en el panel lateral y ver sus datos.
+- Bajo su ficha: modo manual o automático y postura. Marcha e intensidad en un panel activo solo en manual, con dibujo de platos, cadena y piñones. Sin los metros de desarrollo.
+- Resultados con todo el pelotón, clasificación por etapa y general.
+- Diferencias visuales y de colocación según el tipo de carretera.
