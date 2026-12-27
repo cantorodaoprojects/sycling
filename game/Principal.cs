@@ -6,12 +6,12 @@ using Sycling.Datos;
 public partial class Principal : Control
 {
     private static readonly int[] Escalas = [1, 5, 20];
+    // Lo que decides y como estas: en el lateral.
+    private static readonly string[] Propios =
+        ["Marcha", "Intensidad", "Posición", "Postura", "Cadencia", "Pulsaciones"];
+
     private static readonly string[] Campos =
-    [
-        "Velocidad", "Vatios", "Cadencia", "Pulsaciones",
-        "Marcha", "Intensidad", "Postura", "Posición",
-        "Pendiente", "Lo siguiente", "Viento", "Distancia", "Tiempo", "Curva", "Grupo", "Puesto",
-    ];
+        ["Velocidad", "Vatios", "Pendiente", "Viento", "Distancia", "Tiempo", "Grupo", "Puesto"];
 
     private readonly Dictionary<string, Label> _valores = new();
     public required IReadOnlyList<Etapa> Etapas { get; init; }
@@ -62,38 +62,41 @@ public partial class Principal : Control
         var columna = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columna.AddThemeConstantOverride("separation", 8);
         filas.AddChild(columna);
-        _panel = new PanelCarrera { BbcodeEnabled = true, CustomMinimumSize = new Vector2(260, 0) };
-        filas.AddChild(_panel);
+        var lateral = new VBoxContainer { CustomMinimumSize = new Vector2(260, 0) };
+        filas.AddChild(lateral);
+        _panel = new PanelCarrera { BbcodeEnabled = true, SizeFlagsVertical = SizeFlags.ExpandFill };
+        _panel.AddThemeFontSizeOverride("normal_font_size", 14);
+        lateral.AddChild(_panel);
+        lateral.AddChild(new HSeparator());
+        lateral.AddChild(Texto("Tu corredor", 16));
+        var propios = new GridContainer { Columns = 2 };
+        propios.AddThemeConstantOverride("h_separation", 14);
+        foreach (var campo in Propios) Dato(propios, campo);
+        lateral.AddChild(propios);
 
-        _aviso = Texto("", 20);
+        _aviso = Texto("", 16);
         columna.AddChild(_aviso);
 
         Elegir(0);
 
-        var rejilla = new GridContainer { Columns = 6 };
-        rejilla.AddThemeConstantOverride("h_separation", 16);
-        foreach (var campo in Campos)
-        {
-            rejilla.AddChild(Texto(campo, 15));
-            var valor = Texto("", 21);
-            valor.CustomMinimumSize = new Vector2(215, 0);
-            _valores[campo] = valor;
-            rejilla.AddChild(valor);
-        }
+        var rejilla = new GridContainer { Columns = 8 };
+        rejilla.AddThemeConstantOverride("h_separation", 10);
+        foreach (var campo in Campos) Dato(rejilla, campo);
         columna.AddChild(rejilla);
 
-        _etapaEntera = new Grafico { CustomMinimumSize = new Vector2(0, 100) };
+        _cerca = new Grafico { Cerca = true };
+        _etapaEntera = new Grafico { CustomMinimumSize = new Vector2(0, 140), Recuadro = _cerca };
         columna.AddChild(_etapaEntera);
-        // Ocupa el espacio que sobre al agrandar la ventana.
-        _cerca = new Grafico { Cerca = true, CustomMinimumSize = new Vector2(0, 90), SizeFlagsVertical = SizeFlags.ExpandFill };
-        columna.AddChild(_cerca);
 
-        _carretera = new Carretera { CustomMinimumSize = new Vector2(0, 130) };
+        // La carretera se queda con el espacio que sobre.
+        _carretera = new Carretera { CustomMinimumSize = new Vector2(0, 240), SizeFlagsVertical = SizeFlags.ExpandFill };
         columna.AddChild(_carretera);
 
-        columna.AddChild(Texto("Reserva de energía", 18));
-        _reserva = new ProgressBar { CustomMinimumSize = new Vector2(0, 28) };
-        columna.AddChild(_reserva);
+        var energia = new HBoxContainer();
+        energia.AddChild(Texto("Reserva de energía", 14));
+        _reserva = new ProgressBar { CustomMinimumSize = new Vector2(0, 22), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        energia.AddChild(_reserva);
+        columna.AddChild(energia);
 
         var botones = new HFlowContainer();
         columna.AddChild(botones);
@@ -149,10 +152,22 @@ public partial class Principal : Control
         return etiqueta;
     }
 
+    private void Dato(Container padre, string campo)
+    {
+        var nombre = Texto(campo, 12);
+        nombre.Modulate = new Color(1, 1, 1, 0.65f);
+        padre.AddChild(nombre);
+        var valor = Texto("", 16);
+        if (padre is GridContainer { Columns: > 2 }) valor.CustomMinimumSize = new Vector2(150, 0);
+        _valores[campo] = valor;
+        padre.AddChild(valor);
+    }
+
     private void Boton(Container padre, string texto, Key tecla)
     {
         // Sin foco, para que las flechas y el espacio lleguen siempre al juego.
         var boton = new Button { Text = texto, FocusMode = FocusModeEnum.None };
+        boton.AddThemeFontSizeOverride("font_size", 13);
         boton.Pressed += () => Orden(tecla);
         padre.AddChild(boton);
     }
@@ -273,6 +288,8 @@ public partial class Principal : Control
         if (filas is not null)
         {
             t.Append("[table=4]");
+            foreach (var titular in new[] { "Puesto", "Corredor", "Equipo", "Tiempo" })
+                t.Append($"[cell][b]{titular}[/b]    [/cell]");
             foreach (var p in filas)
             {
                 var (a, b) = p.Dorsal == Dorsal ? ("[color=#ff60ff]", "[/color]") : ("", "");
@@ -330,7 +347,7 @@ public partial class Principal : Control
         _valores["Vatios"].Text = $"{e.PotenciaW:F0} W";
         _valores["Cadencia"].Text = $"{e.CadenciaRpm:F0} rpm";
         _valores["Pulsaciones"].Text = $"{e.Pulsaciones:F0} ppm";
-        _valores["Marcha"].Text = $"{k.Plato} x {k.Pinon} ({Ciclista.Bicicleta.Desarrollo(k.Plato, k.Pinon):F1} m)";
+        _valores["Marcha"].Text = $"{k.Plato} x {k.Pinon}";
         _valores["Intensidad"].Text = automatico ? "automática" : $"{k.Intensidad}";
         _valores["Postura"].Text = k.Postura == Postura.DePie ? "De pie" : k.Postura.ToString();
         _valores["Posición"].Text = $"{_peloton.Colocacion}, {(_peloton.DaRelevos ? "relevos" : "a rueda")}";
@@ -338,7 +355,7 @@ public partial class Principal : Control
         _valores["Puesto"].Text = $"{puesto} de {_peloton.Participantes.Count}";
         _valores["Grupo"].Text = TextoGrupo();
         _valores["Pendiente"].Text = $"{t.PendientePct:F1} %";
-        _valores["Lo siguiente"].Text = siguiente < _tramos.Count
+        string proximo = siguiente < _tramos.Count
             ? $"{_tramos[siguiente].PendientePct:F1} % en {(_tramos[siguiente].InicioM - e.DistanciaM) / 1000:F2} km"
             : "Meta";
         _valores["Viento"].Text = viento >= 0 ? $"{viento:F0} km/h en contra" : $"{-viento:F0} km/h a favor";
@@ -355,11 +372,16 @@ public partial class Principal : Control
             _refresco = ahora;
         }
         var curva = Curvas.De(_tramos).FirstOrDefault(c => c.PosicionM > e.DistanciaM);
-        _valores["Curva"].Text = e.Frenando ? "FRENANDO"
+        string textoCurva = e.Frenando ? "FRENANDO"
             : curva is null ? "-"
             : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, Ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
         _resultados.Visible = _motor.Terminada;
         if (_motor.Terminada) PintarResultados();
+        _cerca.Leyenda =
+        [
+            $"Lo siguiente: {proximo}",
+            textoCurva == "FRENANDO" ? "FRENANDO" : $"Curva: {textoCurva}",
+        ];
         _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(Ciclista) * 100;
         _aviso.Text = _motor.Terminada ? "META"
             : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();

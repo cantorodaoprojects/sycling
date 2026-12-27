@@ -35,9 +35,13 @@ public partial class Carretera : Control
         float metros = Vistas[_vista];
         var fuente = ThemeDB.FallbackFont;
         var yo = _peloton.Jugador;
-        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.22f, 0.22f, 0.24f));
-        DrawLine(new Vector2(0, 2), new Vector2(Size.X, 2), Colors.White, 2);
-        DrawLine(new Vector2(0, Size.Y - 2), new Vector2(Size.X, Size.Y - 2), Colors.White, 2);
+        // La calzada va en el centro; lo que sobra son las cunetas.
+        float ancho = Math.Min(Size.Y - 32, 170);
+        float arriba = (Size.Y - ancho) / 2 - 14, abajo = (Size.Y + ancho) / 2 + 14;
+        DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.20f, 0.33f, 0.20f));
+        DrawRect(new Rect2(0, arriba, Size.X, abajo - arriba), new Color(0.22f, 0.22f, 0.24f));
+        DrawLine(new Vector2(0, arriba), new Vector2(Size.X, arriba), Colors.White, 2);
+        DrawLine(new Vector2(0, abajo), new Vector2(Size.X, abajo), Colors.White, 2);
 
         // Marcas en el asfalto, para que se note que avanzamos.
         double paso = metros > 200 ? 100 : 20;
@@ -60,8 +64,8 @@ public partial class Carretera : Control
             if (cx < 0 || cx > Size.X) continue;
             // Repartidos sin orden a lo ancho; en fila cuando el grupo se estira.
             int carril = p.Dorsal * 7919 % 97 % 9;
-            float ancho = p.Ancho <= 2 ? 0.3f : 1;
-            float objetivo = Size.Y / 2 + (carril - 4) * (Size.Y - 32) / 8 * ancho;
+            float apertura = p.Ancho <= 2 ? 0.3f : 1;
+            float objetivo = Size.Y / 2 + (carril - 4) * Math.Min(Size.Y - 32, 170) / 8 * apertura;
             float cy = _alturas[p.Dorsal] = Mathf.Lerp(_alturas.GetValueOrDefault(p.Dorsal, objetivo), objetivo, 0.1f);
             var punto = new Vector2(cx, cy);
 

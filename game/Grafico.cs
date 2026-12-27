@@ -1,7 +1,10 @@
 using Godot;
 using Sycling.Core;
 
-/// <summary>Dibuja el perfil, entero o solo lo que hay alrededor del ciclista.</summary>
+/// <summary>
+/// El perfil de la etapa. Con Cerca muestra solo lo que viene, y se usa como
+/// recuadro superpuesto al perfil entero.
+/// </summary>
 public partial class Grafico : Control
 {
     private IReadOnlyList<Tramo> _tramos = null!;
@@ -12,13 +15,37 @@ public partial class Grafico : Control
     /// <summary>Si es true muestra de 500 m atras a 1.500 m adelante.</summary>
     public bool Cerca { get; init; }
 
+    /// <summary>Lineas de texto del recuadro (lo siguiente, la curva...).</summary>
+    public IReadOnlyList<string> Leyenda { get; set; } = [];
+
+    /// <summary>Recuadro que se coloca encima, a la derecha o a la izquierda.</summary>
+    public Grafico? Recuadro { get; init; }
+
+    public override void _Ready()
+    {
+        if (Recuadro is not null) AddChild(Recuadro);
+    }
+
     public void Mostrar(IReadOnlyList<Tramo> tramos, double distanciaM,
         IEnumerable<(double, int)>? grupos = null)
     {
         _grupos = grupos?.ToList() ?? [];
         _tramos = tramos;
         _distancia = distanciaM;
+        ColocarRecuadro();
         QueueRedraw();
+    }
+
+    private void ColocarRecuadro()
+    {
+        if (Recuadro is null) return;
+        double total = _tramos[^1].InicioM + _tramos[^1].LongitudM;
+        // Si tu o la cabeza de carrera quedais debajo, el recuadro pasa a la izquierda.
+        double delante = _grupos.Select(g => g.Distancia).Append(_distancia).Max();
+        var tamano = new Vector2(Size.X * 0.40f, Size.Y - 24);
+        bool izquierda = delante / total > 0.57;
+        Recuadro.Size = tamano;
+        Recuadro.Position = new Vector2(izquierda ? 4 : Size.X - tamano.X - 4, 4);
     }
 
     public override void _Draw()
@@ -45,9 +72,10 @@ public partial class Grafico : Control
 
         float ancho = Size.X, alto = Size.Y - 18;   // debajo van los kilometros
         float X(double d) => (float)((d - desde) / (hasta - desde) * ancho);
-        float Y(double d) => (float)(alto - (Perfil.Altitud(_tramos, d) - abajo) / rango * alto);
+        float techo = Cerca ? 36 : 0;               // sitio para la leyenda
+        float Y(double d) => (float)(alto - (Perfil.Altitud(_tramos, d) - abajo) / rango * (alto - techo));
 
-        DrawRect(new Rect2(0, 0, ancho, alto), new Color(0.12f, 0.14f, 0.18f));
+        DrawRect(new Rect2(0, 0, ancho, Cerca ? Size.Y : alto), new Color(0.12f, 0.14f, 0.18f));
 
         // Franjas verticales, cada una del color de su pendiente.
         const float paso = 3;
@@ -73,16 +101,22 @@ public partial class Grafico : Control
             DrawLine(new Vector2(X(d), alto - 6), new Vector2(X(d), alto), Colors.White);
             DrawString(fuente, new Vector2(x, alto + 15), $"km {d / 1000:0.#}", fontSize: 13);
         }
-        DrawString(fuente, new Vector2(8, 18),
-            $"{(Cerca ? "Lo que viene" : "Etapa")}  |  altitud {Perfil.Altitud(_tramos, _distancia):F0} m", fontSize: 14);
+        if (Cerca)
+        {
+            DrawRect(new Rect2(0, 0, ancho, Size.Y), new Color(1, 1, 1, 0.8f), false, 2);
+            for (int i = 0; i < Leyenda.Count; i++)
+                DrawString(fuente, new Vector2(8, 16 + i * 17), Leyenda[i], fontSize: 13);
+        }
+        else
+            DrawString(fuente, new Vector2(8, 16), $"Altitud {Perfil.Altitud(_tramos, _distancia):F0} m", fontSize: 13);
 
         // Curvas cercanas: una marca roja donde hay que pasar despacio.
         if (Cerca)
             foreach (var c in Curvas.De(_tramos).Where(c => c.PosicionM > desde && c.PosicionM < hasta))
             {
                 var punto = new Vector2(X(c.PosicionM), Y(c.PosicionM));
-                DrawLine(punto, punto + new Vector2(0, -28), Colors.Red, 3);
-                DrawString(fuente, punto + new Vector2(-10, -32), $"{Math.Abs(c.Giro):F0}°", fontSize: 13);
+                DrawLine(punto, punto + new Vector2(0, -16), Colors.Red, 3);
+                DrawString(fuente, punto + new Vector2(-10, -19), $"{Math.Abs(c.Giro):F0}°", fontSize: 13);
             }
 
         // Un punto por grupo, mas grande cuantos mas van, con su numero encima.
