@@ -25,14 +25,19 @@ public partial class Principal : Control
     /// <summary>Vuelve al menu.</summary>
     public required Action Salir { get; init; }
 
-    private readonly Dictionary<int, double> _tiempos = new();   // por etapa terminada
+    private readonly Carrera _historial = new();
+    private bool _registrada;
+    private int _tabla;              // 0 etapa, 1 general, 2 equipos
+    private string _fichero = "";
     private Etapa _etapa = null!;
     private int _numero;
+    private readonly DateTime _inicio = DateTime.Now;
+    private Label _pie = null!;
     private IReadOnlyList<Tramo> _tramos = null!;
     private Mando _mando = null!;
     private Resumen _resumen = null!;
     private PanelContainer _resultados = null!;
-    private Label _textoResultados = null!;
+    private RichTextLabel _textoResultados = null!;
     private ProgressBar _reserva = null!;
     private Label _aviso = null!;
     private Grafico _etapaEntera = null!;
@@ -119,8 +124,12 @@ public partial class Principal : Control
             BgColor = new Color(0.05f, 0.06f, 0.09f, 0.97f),
             ContentMarginLeft = 40, ContentMarginRight = 40, ContentMarginTop = 30, ContentMarginBottom = 30,
         });
-        _textoResultados = Texto("", 19);
-        _resultados.AddChild(_textoResultados);
+        var contenido = new VBoxContainer();
+        _textoResultados = new RichTextLabel { BbcodeEnabled = true, CustomMinimumSize = new Vector2(760, 520) };
+        contenido.AddChild(_textoResultados);   // con la rueda del raton se ve entera
+        _pie = Texto("", 15);
+        contenido.AddChild(_pie);
+        _resultados.AddChild(contenido);
         centro.AddChild(_resultados);
 
         Reiniciar();
@@ -183,6 +192,10 @@ public partial class Principal : Control
                 Reiniciar();
                 return;
             case Key.Escape: Salir(); return;
+            case Key.G:
+                if (!_motor.Terminada) return;
+                _tabla = (_tabla + 1) % 3;
+                break;
             default: return;
         }
         Pintar();
@@ -190,9 +203,12 @@ public partial class Principal : Control
 
     private void Reiniciar()
     {
-        _peloton = new Peloton(_etapa, Corredores.Select(c => (c.Dorsal, c.Equipo, c.Ciclista)), Dorsal,
+        _peloton = new Peloton(_etapa, Corredores.Select(c => (c.Dorsal, c.Equipo,
+                c.Ciclista with { Cansancio = _historial.Cansancio(_numero, c.Dorsal, c.Ciclista.Atributos.Recuperacion) })), Dorsal,
             Dificultad, System.Environment.TickCount);
         _resumen = new Resumen();
+        _registrada = false;
+        _tabla = 0;
         _mando = new Mando(Ciclista.Bicicleta);
         _escala = 0;
         _pendiente = 0;
@@ -220,7 +236,7 @@ public partial class Principal : Control
     }
 
     private string Cabecera() =>
-        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(Ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %";
+        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(Ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %  |  cansancio {(Ciclista.Frescura - 1) * 100:0.0;-0.0;0} %";
 
     private Color ColorDe(int dorsal) => new(Corredores.First(c => c.Dorsal == dorsal).Color);
 
@@ -232,6 +248,71 @@ public partial class Principal : Control
         double lider = _peloton.Participantes.Max(p => p.Estado.DistanciaM);
         double segundos = (lider - yo.Estado.DistanciaM) / Math.Max(3, yo.Estado.VelocidadMs);
         return $"{yo.Grupo} de {grupos} ({yo.EnGrupo}), a {segundos:F0} s";
+    }
+
+    private void PintarResultados()
+    {
+        if (!_registrada)
+        {
+            _registrada = true;
+            _historial.Registrar(_numero, _peloton);
+            Exportar();
+        }
+        var filas = _tabla switch
+        {
+            0 => _historial.Etapa(_numero),
+            1 => _historial.General(_numero),
+            _ => null,
+        };
+        var t = new System.Text.StringBuilder();
+        t.Append($"[b]META: {_etapa.Nombre}[/b]\n");
+        t.Append($"Media {_resumen.MediaKmh:F1} km/h  ·  {_resumen.VatiosMedios:F0} W  ·  {_resumen.PulsoMedio:F0} ppm\n\n");
+        string titulo = _tabla switch { 0 => "Etapa", 1 => "General", _ => "Equipos" };
+        t.Append($"[b]Clasificación: {titulo}[/b]   (G cambia)\n");
+
+        if (filas is not null)
+        {
+            t.Append("[table=4]");
+            foreach (var p in filas)
+            {
+                var (a, b) = p.Dorsal == Dorsal ? ("[color=#ff60ff]", "[/color]") : ("", "");
+                string tiempo = p.Posicion == 1 ? Carrera.Reloj(p.TiempoS) : "+" + Carrera.Reloj(p.TiempoS - filas[0].TiempoS);
+                foreach (var celda in new[] { $"{p.Posicion}.", p.Nombre, p.Equipo, tiempo })
+                    t.Append($"[cell]{a}{celda}    {b}[/cell]");
+            }
+            t.Append("[/table]");
+        }
+        else
+        {
+            var equipos = _historial.Equipos(_numero);
+            t.Append("[table=3]");
+            foreach (var p in equipos)
+                t.Append($"[cell]{p.Posicion}.    [/cell][cell]{p.Equipo}    [/cell][cell]{(p.Posicion == 1 ? Carrera.Reloj(p.TiempoS) : "+" + Carrera.Reloj(p.TiempoS - equipos[0].TiempoS))}[/cell]");
+            t.Append("[/table]");
+        }
+        _textoResultados.Text = t.ToString();
+
+        string siguiente = _numero + 1 < Etapas.Count ? "N: siguiente etapa    " : "FIN DE LA CARRERA    ";
+        _pie.Text = $"{siguiente}G: otra tabla    Intro: repetir etapa    Esc: menú\n{_fichero}";
+    }
+
+    /// <summary>Guarda los resultados en Documentos/SYCLING.</summary>
+    private void Exportar()
+    {
+        try
+        {
+            var carpeta = OS.GetSystemDir(OS.SystemDir.Documents).PathJoin("SYCLING");
+            Directory.CreateDirectory(carpeta);
+            var ruta = carpeta.PathJoin($"carrera-{_inicio:yyyyMMdd-HHmmss}.csv");
+            var nombres = Etapas.Select(e => e.Nombre).ToList();
+            File.WriteAllText(ruta, _historial.Csv(System.Globalization.CultureInfo.CurrentCulture, nombres),
+                System.Text.Encoding.UTF8);
+            _fichero = $"Resultados en {ruta}";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _fichero = $"No se han podido guardar los resultados: {ex.Message}";
+        }
     }
 
     private void Pintar()
@@ -278,30 +359,7 @@ public partial class Principal : Control
             : curva is null ? "-"
             : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, Ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
         _resultados.Visible = _motor.Terminada;
-        if (_motor.Terminada)
-        {
-            var r = _resumen;
-            _tiempos[_numero] = r.TiempoS;
-            var total = TimeSpan.FromSeconds(_tiempos.Values.Sum());
-            var meta = _peloton.Clasificacion().ToList();
-            double primero = meta[0].LlegadaS ?? 0;
-            var tabla = string.Join("\n", meta.Take(8).Select((p, i) =>
-                $"{i + 1}. {p.Ciclista.Nombre} ({p.Equipo}){(p == yo ? "  ◄" : "")}  +{p.LlegadaS - primero:F0} s"));
-            var avisoSiguiente = _numero + 1 < Etapas.Count ? "N: siguiente etapa    " : "";
-            _textoResultados.Text = $"""
-                META: {_etapa.Nombre}
-
-                Tiempo: {TimeSpan.FromSeconds(r.TiempoS):hh\:mm\:ss}
-                Tu puesto: {meta.IndexOf(yo) + 1} de {meta.Count}, a {yo.LlegadaS - primero:F0} s
-                Media: {r.MediaKmh:F1} km/h   Vatios: {r.VatiosMedios:F0} W   Pulso: {r.PulsoMedio:F0} ppm
-
-                {tabla}
-
-                Total ({_tiempos.Count} de {Etapas.Count} etapas): {total:hh\:mm\:ss}
-
-                {avisoSiguiente}Intro: repetir    Esc: menú
-                """;
-        }
+        if (_motor.Terminada) PintarResultados();
         _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(Ciclista) * 100;
         _aviso.Text = _motor.Terminada ? "META"
             : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();
