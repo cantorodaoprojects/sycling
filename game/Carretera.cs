@@ -4,12 +4,22 @@ using Sycling.Core;
 /// <summary>La carretera vista desde arriba, centrada en tu corredor. Se avanza hacia la derecha.</summary>
 public partial class Carretera : Control
 {
-    private const double Metros = 140;   // de lado a lado
+    private static readonly float[] Vistas = [60, 150, 500];   // metros de lado a lado
+    private readonly Dictionary<int, float> _posiciones = new();
     private Peloton? _peloton;
     private Func<int, Color> _color = _ => Colors.White;
+    private int _vista = 1;
+
+    public void CambiarZoom()
+    {
+        _vista = (_vista + 1) % Vistas.Length;
+        QueueRedraw();
+    }
 
     public void Mostrar(Peloton peloton, Func<int, Color> color)
     {
+        // Carrera nueva: se olvidan las posiciones anteriores.
+        if (peloton != _peloton) _posiciones.Clear();
         (_peloton, _color) = (peloton, color);
         QueueRedraw();
     }
@@ -17,20 +27,49 @@ public partial class Carretera : Control
     public override void _Draw()
     {
         if (_peloton is null) return;
+        float metros = Vistas[_vista];
+        var fuente = ThemeDB.FallbackFont;
+        var yo = _peloton.Jugador;
         DrawRect(new Rect2(Vector2.Zero, Size), new Color(0.22f, 0.22f, 0.24f));
         DrawLine(new Vector2(0, 2), new Vector2(Size.X, 2), Colors.White, 2);
         DrawLine(new Vector2(0, Size.Y - 2), new Vector2(Size.X, Size.Y - 2), Colors.White, 2);
-        double yo = _peloton.Jugador.Estado.DistanciaM;
-        // El jugador se pinta el ultimo para que quede encima.
-        foreach (var p in _peloton.Participantes.OrderBy(p => p == _peloton.Jugador))
+
+        // Marcas en el asfalto, para que se note que avanzamos.
+        double paso = metros > 200 ? 100 : 20;
+        double izquierda = yo.Estado.DistanciaM - metros / 2;
+        for (double d = Math.Ceiling(izquierda / paso) * paso; d < izquierda + metros; d += paso)
+        {
+            float x = (float)((d - izquierda) / metros) * Size.X;
+            DrawLine(new Vector2(x, Size.Y / 2), new Vector2(x + 14, Size.Y / 2), new Color(1, 1, 1, 0.35f), 2);
+        }
+
+        var nombres = new List<(Vector2 Punto, string Texto)>();
+        foreach (var p in _peloton.Participantes.OrderBy(p => p == yo))
         {
             if (p.LlegadaS is not null) continue;
-            float x = (float)((p.Estado.DistanciaM - yo) / Metros + 0.5) * Size.X;
-            if (x < 0 || x > Size.X) continue;
-            float y = 10 + (p.Dorsal * 7919 % 97 % 9) * (Size.Y - 20) / 8;
-            var punto = new Vector2(x, y);
-            if (p == _peloton.Jugador) DrawCircle(punto, 9, Colors.Magenta);
-            DrawCircle(punto, 5, _color(p.Dorsal));
+            // Posicion suavizada respecto a ti, para que los puntos no tiemblen.
+            float real = (float)(p.Estado.DistanciaM - yo.Estado.DistanciaM);
+            float antes = _posiciones.GetValueOrDefault(p.Dorsal, real);
+            float relativa = _posiciones[p.Dorsal] = Math.Abs(real - antes) > 30 ? real : Mathf.Lerp(antes, real, 0.2f);
+            float cx = (relativa / metros + 0.5f) * Size.X;
+            if (cx < 0 || cx > Size.X) continue;
+            int carril = p.Dorsal * 7919 % 97 % 9;
+            var punto = new Vector2(cx, 16 + carril * (Size.Y - 32) / 8);
+
+            DrawLine(punto - new Vector2(9, 0), punto + new Vector2(9, 0), Colors.Black, 3);   // la bici
+            if (p == yo) DrawCircle(punto, 10, Colors.Magenta);
+            else if (p.Equipo == yo.Equipo) DrawCircle(punto, 8, Colors.White);
+            DrawCircle(punto, 6, _color(p.Dorsal));
+            // Nombres solo de tu equipo: con todos no se leeria nada.
+            if (p.Equipo == yo.Equipo)
+                nombres.Add((punto + new Vector2(11, 5), p.Ciclista.Nombre.Split(' ')[^1]));
         }
+        // Los nombres al final, para que ningun punto los tape.
+        foreach (var (punto, texto) in nombres)
+        {
+            DrawStringOutline(fuente, punto, texto, fontSize: 13, size: 5, modulate: Colors.Black);
+            DrawString(fuente, punto, texto, fontSize: 13);
+        }
+        DrawString(fuente, new Vector2(8, Size.Y - 8), $"{metros:F0} m (Z)", fontSize: 12);
     }
 }
