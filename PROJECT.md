@@ -174,7 +174,7 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
 - [x] **5. Vista de carrera (2D):** pelotón, grupos, distancias y tu corredor.
 - [ ] **6. IA de rivales:** ritmo, relevos, ataques, sprint y ahorro.
   - [x] 6a. Rebufo según la distancia, viento lateral, huecos al atacar y carriles.
-  - [ ] 6b. Decisiones de la IA, sprint final y dificultad (fácil, normal, difícil). Los rivales usan la misma física que el jugador: cambia su inteligencia, no sus fuerzas.
+  - [x] 6b. Decisiones de la IA, sprint final y dificultad (fácil, normal, difícil). Los rivales usan la misma física que el jugador: cambia su inteligencia, no sus fuerzas.
 - [ ] **7. Carrera por etapas:** selección, recuperación, clasificaciones y exportación.
 
 ### Colocación en el grupo (paso 4)
@@ -198,3 +198,26 @@ Multiplica la potencia entre 0,95 y 1,04 según la forma del ciclista y la difer
 - Bajo su ficha: modo manual o automático y postura. Marcha e intensidad en un panel activo solo en manual, con dibujo de platos, cadena y piñones. Sin los metros de desarrollo.
 - Resultados con todo el pelotón, clasificación por etapa y general.
 - Diferencias visuales y de colocación según el tipo de carretera.
+
+## 9. Visión (anotado para más adelante)
+
+### Pantalla de carrera (0.3)
+- Menos espacio arriba y letra más pequeña. Marcha, posición, intensidad, pulsaciones y cadencia pasan al lateral (abajo o bajo la ficha del ciclista).
+- Un solo perfil (unos 2/3 del alto actual de los dos): la etapa entera y, superpuesto a la derecha, "lo que viene", con la siguiente pendiente y curva. En el final de etapa se mueve a la izquierda para no tapar los grupos.
+
+### Vista 2D (sin prioridad para el 3D)
+- Carreteras distintas según su tipo y curvas visibles.
+- Laterales con edificios, árboles, campos, rocas en montaña y público (junto a edificios y en subidas, no en bajadas).
+- Rosa de los vientos, que sustituye a los datos de viento y ayuda a ver cuánto sirve el rebufo.
+- Elegir entre vista cenital, lateral y quizá isométrica. Pendiente: pixel-art o cartoon.
+- Aspecto de los ciclistas: color de equipo, 3 tamaños según peso, 3 tonos de piel y de pelo, barba.
+
+### Energía y avituallamiento
+- Energía de etapa y energía de ataques; los ataques gastan también la de etapa.
+- Avituallamiento de agua/sales y geles, que recupera cada una de forma distinta.
+- El ciclista baja al coche (un coche tras cada grupo) y reparte a sus compañeros al remontar.
+
+### Carrera profesional (manager)
+- Estado de forma, calendario y cansancio acumulado en la temporada.
+- Fichajes, salarios y contratos.
+- Entrenamientos, algunos con dopaje: corredor "corrupto" y descalificable en los controles (ganador de etapa y quizá los 10 primeros de la general).

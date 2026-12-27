@@ -46,7 +46,7 @@ public partial class Menu : Control
         var centro = new CenterContainer();
         centro.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         var columna = new VBoxContainer { CustomMinimumSize = new Vector2(420, 0) };
-        columna.AddThemeConstantOverride("separation", 14);
+        columna.AddThemeConstantOverride("separation", 10);
         centro.AddChild(columna);
         AddChild(centro);
         _pantalla = centro;
@@ -111,21 +111,27 @@ public partial class Menu : Control
         equipo.ItemSelected += _ => Rellenar();
         Rellenar();
 
+        c.AddChild(Texto("Dificultad", 20));
+        var dificultad = new OptionButton();
+        foreach (var nombre in new[] { "Fácil", "Normal", "Difícil" }) dificultad.AddItem(nombre);
+        dificultad.Selected = 1;
+        c.AddChild(dificultad);
+
         var aviso = Texto("", 16);
         Boton(c, "Empezar", () =>
         {
             var elegidas = _etapas.Where((_, i) => casillas[i].ButtonPressed).ToList();
             if (elegidas.Count == 0) aviso.Text = "Elige al menos una etapa.";
-            else Correr(elegidas, Plantilla()[corredor.Selected].Dorsal);
+            else Correr(elegidas, Plantilla()[corredor.Selected].Dorsal, (Dificultad)dificultad.Selected);
         });
         Boton(c, "Volver", Principal);
         c.AddChild(aviso);
     }
 
-    private void Correr(IReadOnlyList<Etapa> etapas, int dorsal)
+    private void Correr(IReadOnlyList<Etapa> etapas, int dorsal, Dificultad dificultad)
     {
         _pantalla?.QueueFree();
-        _pantalla = new Principal { Etapas = etapas, Corredores = _corredores, Dorsal = dorsal, Salir = Principal };
+        _pantalla = new Principal { Etapas = etapas, Corredores = _corredores, Dorsal = dorsal, Dificultad = dificultad, Salir = Principal };
         AddChild(_pantalla);
     }
 

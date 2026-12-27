@@ -17,6 +17,13 @@ public sealed class Mando(Bicicleta bici)
     /// <summary>Pinon mas pequeno: se avanza mas en cada pedalada.</summary>
     public void MasDuro() => _pinon = Math.Max(0, _pinon - 1);
     public void MasSuave() => _pinon = Math.Min(_pinones.Length - 1, _pinon + 1);
+    /// <summary>Se queda con la marcha que ya llevaba puesta.</summary>
+    public void Adoptar(int plato, int pinon)
+    {
+        _plato = Math.Max(0, Array.IndexOf(_platos, plato));
+        _pinon = Math.Max(0, Array.IndexOf(_pinones, pinon));
+    }
+
     public void CambiarPlato() => _plato = (_plato + 1) % _platos.Length;
     public void Apretar(int pasos) => Intensidad = Math.Clamp(Intensidad + pasos, 1, 10);
     public void CambiarRebufo() => Rebufo = (Rebufo)(((int)Rebufo + 1) % 3);

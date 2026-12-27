@@ -17,6 +17,7 @@ public partial class Principal : Control
     public required IReadOnlyList<Etapa> Etapas { get; init; }
     public required IReadOnlyList<Corredor> Corredores { get; init; }
     public required int Dorsal { get; init; }
+    public required Dificultad Dificultad { get; init; }
     private Peloton _peloton = null!;
     private Carretera _carretera = null!;
     private Ciclista Ciclista => _peloton.Jugador.Ciclista;
@@ -167,7 +168,12 @@ public partial class Principal : Control
             case Key.A: _mando.Postura = Postura.Acoplado; break;
             case Key.C: _peloton.Colocacion = (Colocacion)(((int)_peloton.Colocacion + 1) % 3); break;
             case Key.Z: _carretera.CambiarZoom(); break;
-            case Key.V: _peloton.DaRelevos = !_peloton.DaRelevos; break;
+            case Key.V:
+                // Al pasar a relevos se conserva la marcha que puso el automatico.
+                if (!_peloton.DaRelevos && _peloton.Jugador.Controles is { } actual)
+                    _mando.Adoptar(actual.Plato, actual.Pinon);
+                _peloton.DaRelevos = !_peloton.DaRelevos;
+                break;
             case Key.T: _escala = (_escala + 1) % Escalas.Length; break;
             case Key.Space: _pausa = !_pausa; break;
             case Key.Enter: Reiniciar(); return;
@@ -184,7 +190,8 @@ public partial class Principal : Control
 
     private void Reiniciar()
     {
-        _peloton = new Peloton(_etapa, Corredores.Select(c => (c.Dorsal, c.Equipo, c.Ciclista)), Dorsal);
+        _peloton = new Peloton(_etapa, Corredores.Select(c => (c.Dorsal, c.Equipo, c.Ciclista)), Dorsal,
+            Dificultad, System.Environment.TickCount);
         _resumen = new Resumen();
         _mando = new Mando(Ciclista.Bicicleta);
         _escala = 0;
