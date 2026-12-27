@@ -43,6 +43,7 @@ public sealed class Motor
         double animo = Motivacion.Factor(_ciclista, _etapa);
         // Con la reserva casi vacia cuesta hasta un 8 % mantener el ritmo.
         ftpBase *= 0.92 + 0.08 * Math.Min(1, e.ReservaJ / (0.3 * Fisiologia.ReservaMaxima(_ciclista)));
+        ftpBase *= _ciclista.Frescura;
         double ftp = ftpBase * animo;
         double desarrollo = _ciclista.Bicicleta.Desarrollo(k.Plato, k.Pinon);
         double cadencia = e.VelocidadMs / desarrollo * 60;

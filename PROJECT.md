@@ -175,7 +175,7 @@ Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de p
 - [ ] **6. IA de rivales:** ritmo, relevos, ataques, sprint y ahorro.
   - [x] 6a. Rebufo según la distancia, viento lateral, huecos al atacar y carriles.
   - [x] 6b. Decisiones de la IA, sprint final y dificultad (fácil, normal, difícil). Los rivales usan la misma física que el jugador: cambia su inteligencia, no sus fuerzas.
-- [ ] **7. Carrera por etapas:** selección, recuperación, clasificaciones y exportación.
+- [x] **7. Carrera por etapas:** selección, recuperación, clasificaciones y exportación.
 
 ### Colocación en el grupo (paso 4)
 
@@ -221,3 +221,7 @@ Multiplica la potencia entre 0,95 y 1,04 según la forma del ciclista y la difer
 - Estado de forma, calendario y cansancio acumulado en la temporada.
 - Fichajes, salarios y contratos.
 - Entrenamientos, algunos con dopaje: corredor "corrupto" y descalificable en los controles (ganador de etapa y quizá los 10 primeros de la general).
+
+### Balance (cuando haya muchas partidas jugadas)
+- Comparar las tres dificultades y ajustar la IA.
+- Decidir la longitud de las etapas: las cortas van bien para partidas rápidas; para etapas largas habrá que revisar energía, fatiga y avituallamiento.

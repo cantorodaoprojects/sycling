@@ -24,6 +24,12 @@ public sealed record Ciclista
     public required Bicicleta Bicicleta { get; init; }
     /// <summary>Estado de forma, 0-100. 50 es lo normal.</summary>
     public int Forma { get; init; } = 50;
+    /// <summary>Acumulado en la carrera por etapas; 0 = fresco.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double Cansancio { get; init; }
+    /// <summary>Parte de la potencia umbral que conserva.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double Frescura => 1 - Math.Min(0.06, 0.03 * Cansancio);
     /// <summary>Temperatura a la que mejor rinde.</summary>
     public double TemperaturaIdeal { get; init; } = 20;
 }
