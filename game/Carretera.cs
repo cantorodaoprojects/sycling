@@ -58,8 +58,10 @@ public partial class Carretera : Control
             float relativa = _posiciones[p.Dorsal] = Math.Abs(real - antes) > 30 ? real : Mathf.Lerp(antes, real, 0.2f);
             float cx = (relativa / metros + 0.5f) * Size.X;
             if (cx < 0 || cx > Size.X) continue;
-            // Carril centrado; el paso de uno a otro tambien es suave.
-            float objetivo = Size.Y / 2 + (p.Carril - (p.Ancho - 1) / 2f) * (Size.Y - 32) / 6;
+            // Repartidos sin orden a lo ancho; en fila cuando el grupo se estira.
+            int carril = p.Dorsal * 7919 % 97 % 9;
+            float ancho = p.Ancho <= 2 ? 0.3f : 1;
+            float objetivo = Size.Y / 2 + (carril - 4) * (Size.Y - 32) / 8 * ancho;
             float cy = _alturas[p.Dorsal] = Mathf.Lerp(_alturas.GetValueOrDefault(p.Dorsal, objetivo), objetivo, 0.1f);
             var punto = new Vector2(cx, cy);
 

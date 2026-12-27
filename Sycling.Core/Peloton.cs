@@ -18,6 +18,8 @@ public sealed class Participante(int dorsal, string equipo, Ciclista ciclista, M
     public int Ancho { get; internal set; } = 1;   // cuantos caben en paralelo en su grupo
     internal double? RitmoVisto;                   // velocidad que cree que lleva quien tira
     internal double AtaqueS;                       // cuanto lleva viendo un ataque
+    internal double AtacaHastaS;                   // mientras dure, va por libre
+    public Papel Papel { get; internal set; } = Papel.Gregario;
 }
 
 /// <summary>
@@ -30,6 +32,9 @@ public sealed class Peloton
     private const double RelevoS = 45;    // cada cuanto cambia quien tira
 
     private readonly List<Participante> _todos = [];
+    private readonly IA _ia;
+    private double _proximaDecisionS = 10;
+    public int Ataques { get; private set; }        // ataques de los rivales
     public IReadOnlyList<Participante> Participantes => _todos;
     public Participante Jugador { get; }
     public double TiempoS { get; private set; }
@@ -38,8 +43,10 @@ public sealed class Peloton
     public Colocacion Colocacion { get; set; } = Colocacion.Medio;
     public bool DaRelevos { get; set; }
 
-    public Peloton(Etapa etapa, IEnumerable<(int Dorsal, string Equipo, Ciclista Ciclista)> corredores, int dorsalJugador)
+    public Peloton(Etapa etapa, IEnumerable<(int Dorsal, string Equipo, Ciclista Ciclista)> corredores, int dorsalJugador,
+        Dificultad dificultad = Dificultad.Normal, int semilla = 1)
     {
+        _ia = new IA(dificultad, semilla);
         foreach (var (dorsal, equipo, c) in corredores)
         {
             // Salida agrupada: cada uno unos metros mas adelante o atras.
@@ -47,6 +54,7 @@ public sealed class Peloton
             _todos.Add(new Participante(dorsal, equipo, c, motor));
         }
         Jugador = _todos.Single(p => p.Dorsal == dorsalJugador);
+        IA.RepartirPapeles(_todos);
         Agrupar();
     }
 
@@ -57,30 +65,56 @@ public sealed class Peloton
     public void Paso(Controles jugador, double dt = Fisica.PasoS)
     {
         var grupos = Agrupar();
+        bool decidir = TiempoS >= _proximaDecisionS;
+        if (decidir) _proximaDecisionS += 10;
+
         foreach (var grupo in grupos)
         {
             var tirador = Tirador(grupo);
+            double faltan = LongitudM - grupo[0].Estado.DistanciaM;
+            if (decidir && _ia.Atacante(grupo, Jugador, faltan) is { } nuevo)
+            {
+                nuevo.AtacaHastaS = TiempoS + _ia.DuracionAtaque();
+                Ataques++;
+            }
+
             // Los sitios se cuentan desde quien tira, o desde el jugador si va delante dando relevos.
             bool delante = DaRelevos && grupo.Contains(Jugador)
                 && Jugador.Estado.DistanciaM > tirador.Estado.DistanciaM;
-            // Si ademas va claramente mas rapido, es un ataque.
-            bool ataque = delante && Jugador.Estado.VelocidadMs > tirador.Estado.VelocidadMs + 0.8;
-            var referencia = delante && !ataque ? Jugador : tirador;
+            // Hay ataque si el jugador ademas va claramente mas rapido, o si ataca un rival.
+            var atacante = delante && Jugador.Estado.VelocidadMs > tirador.Estado.VelocidadMs + 0.8
+                ? Jugador
+                : grupo.Where(p => p.AtacaHastaS > TiempoS).MaxBy(p => p.Estado.DistanciaM);
+            var referencia = delante && atacante != Jugador ? Jugador : tirador;
 
             var sitios = Ordenar(grupo, referencia);
+            var equiposDelante = grupos.Where(g => g[0].Grupo < grupo[0].Grupo)
+                .SelectMany(g => g).Select(p => p.Equipo).ToHashSet();
+            // Los grupos cortados aprietan para volver.
+            double caza = grupo[0].Grupo > 1 ? _ia.Caza : 1;
+
             foreach (var p in grupo)
             {
-                bool solo = grupo.Count == 1;
-                if (p == Jugador && (DaRelevos || solo))
+                bool esprinta = p != Jugador
+                    && LongitudM - p.Estado.DistanciaM < _ia.SprintM && IA.Reserva(p) > 0.1;
+                if (p == Jugador && (DaRelevos || grupo.Count == 1))
                     Mover(p, jugador, new Ayuda(FactorAire(p, grupo)), dt);
-                else if (p == referencia)
-                    Marcar(p, grupo, dt);
+                else if (esprinta)
+                    Lanzarse(p, grupo, 10, dt);
+                else if (p.AtacaHastaS > TiempoS)
+                    Lanzarse(p, grupo, 1.7, dt);
                 else
                 {
-                    // Cada uno tarda lo suyo (de 2 a 8 segundos) en salir a por un ataque.
-                    p.AtaqueS = ataque ? p.AtaqueS + dt : 0;
-                    bool sale = ataque && p != Jugador && p.AtaqueS > 2 + p.Dorsal * 31 % 13 * 0.5;
-                    Seguir(p, sale ? Jugador : referencia, grupo, sale ? 2 : sitios[p], jugador.Postura, dt);
+                    bool sale = atacante is not null && p != Jugador && p != atacante
+                        && _ia.Responde(p, atacante, equiposDelante.Contains(p.Equipo));
+                    p.AtaqueS = sale ? p.AtaqueS + dt : 0;
+                    sale = sale && p.AtaqueS > _ia.Reaccion(p);
+                    if (sale)
+                        Seguir(p, atacante!, grupo, 2, jugador.Postura, dt);
+                    else if (p == referencia)
+                        Marcar(p, grupo, caza, dt);
+                    else
+                        Seguir(p, referencia, grupo, sitios[p], jugador.Postura, dt);
                 }
             }
         }
@@ -186,16 +220,26 @@ public sealed class Peloton
         {
             orden[i].Carril = i % ancho;
             orden[i].Ancho = ancho;
-            sitios[orden[i]] = i / ancho * 2.2 + i % ancho * 0.25;
+            sitios[orden[i]] = i / ancho * 2.2 + orden[i].Dorsal * 53 % 10 * 0.25;   // algo de desorden
         }
         return sitios;
     }
 
-    private void Marcar(Participante p, List<Participante> grupo, double dt)
+    /// <summary>Ataque o sprint: va por libre, a tantas veces su potencia umbral.</summary>
+    private static void Lanzarse(Participante p, List<Participante> grupo, double veces, double dt)
     {
         var t = p.Motor.TramoActual;
         double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Estado.TrabajoJ);
-        double parte = t.PendientePct > 3 ? 0.97 : 0.72;
+        // El motor recorta lo que pase de sus fuerzas.
+        Mover(p, Automaticos(p, Postura.DePie), new Ayuda(FactorAire(p, grupo), ftp * veces), dt);
+    }
+
+    private void Marcar(Participante p, List<Participante> grupo, double caza, double dt)
+    {
+        var t = p.Motor.TramoActual;
+        double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Estado.TrabajoJ);
+        double parte = (t.PendientePct > 3 ? 0.97 : 0.72) * caza;
+        if (LongitudM - p.Estado.DistanciaM < 3000) parte *= 1.2;   // final lanzado
         // Si aun no va delante, aprieta un poco para pasar al frente.
         if (grupo.Max(o => o.Estado.DistanciaM) - p.Estado.DistanciaM > 3) parte *= 1.2;
         var k = Automaticos(p, Postura.Sentado);
