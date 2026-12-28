@@ -7,7 +7,7 @@ public partial class Principal : Control
 {
     private static readonly int[] Escalas = [1, 5, 20];
     private static readonly string[] Campos =
-        ["Velocidad", "Vatios", "Pendiente", "Viento", "Distancia", "Tiempo", "Grupo", "Puesto"];
+        ["Velocidad", "Vatios", "Pendiente", "Distancia", "Tiempo", "Grupo", "Puesto"];
 
     private readonly Dictionary<string, Label> _valores = new();
     public required IReadOnlyList<Etapa> Etapas { get; init; }
@@ -331,7 +331,6 @@ public partial class Principal : Control
         var yo = _sel;
         var t = motor.TramoActual;
         int siguiente = _tramos.ToList().IndexOf(t) + 1;
-        double viento = _etapa.Viento.DeCara(t.Rumbo) * 3.6;
 
         _valores["Velocidad"].Text = $"{e.VelocidadMs * 3.6:F1} km/h";
         _valores["Vatios"].Text = $"{e.PotenciaW:F0} W";
@@ -342,13 +341,12 @@ public partial class Principal : Control
         string proximo = siguiente < _tramos.Count
             ? $"{_tramos[siguiente].PendientePct:F1} % en {(_tramos[siguiente].InicioM - e.DistanciaM) / 1000:F2} km"
             : "Meta";
-        _valores["Viento"].Text = viento >= 0 ? $"{viento:F0} km/h en contra" : $"{-viento:F0} km/h a favor";
         _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {motor.LongitudM / 1000:F2} km";
         _valores["Tiempo"].Text = $"{TimeSpan.FromSeconds(e.TiempoS):hh\\:mm\\:ss}  x{Escalas[_escala]}";
         _etapaEntera.Mostrar(_tramos, e.DistanciaM,
             GrupoEnCarrera.De(_peloton).Select(g => (g.FrenteM, g.Corredores.Count)));
         _cerca.Mostrar(_tramos, e.DistanciaM);
-        _carretera.Mostrar(_peloton, _sel, ColorDe);
+        _carretera.Mostrar(_peloton, _sel, _etapa, _tramos, ColorDe);
         _equipo.Mostrar(_peloton, _sel, ColorDe);
         ulong ahora = Time.GetTicksMsec();
         if (_pausa || _motor.Terminada || ahora - _refresco > 300)

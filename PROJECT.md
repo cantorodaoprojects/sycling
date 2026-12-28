@@ -232,7 +232,7 @@ Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
 
 - [x] **1. Pantalla despejada:** datos arriba reducidos, tus datos en el lateral y un solo perfil con "lo que viene" superpuesto.
 - [x] **2. Panel del equipo:** órdenes a los seis (manual o automático, postura, marcha e intensidad) y dibujo de platos, cadena y piñones. Las teclas actúan sobre el seleccionado.
-- [ ] **3. Carretera:** tipos de vía, curvas visibles y rosa de los vientos.
+- [x] **3. Carretera:** tipos de vía, curvas visibles y rosa de los vientos.
 - [ ] **4. Editor:** equipos, ciclistas y etapas. La base de datos pasa a mandar sobre los ficheros de `data`.
 - [ ] **5. Carreras y calendario.**
 

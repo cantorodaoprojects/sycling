@@ -20,8 +20,8 @@ public class IATests
         var p = Nuevo(Dificultad.Normal);
         foreach (var equipo in p.Participantes.GroupBy(x => x.Equipo))
         {
-            Assert.Single(equipo.Where(x => x.Papel == Papel.Lider));
-            Assert.Single(equipo.Where(x => x.Papel == Papel.Sprinter));
+            Assert.Single(equipo, x => x.Papel == Papel.Lider);
+            Assert.Single(equipo, x => x.Papel == Papel.Sprinter);
         }
     }
 
