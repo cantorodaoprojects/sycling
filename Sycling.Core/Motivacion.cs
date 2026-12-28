@@ -12,4 +12,14 @@ public static class Motivacion
         double clima = 0.01 - 0.03 * Math.Clamp((diferencia - 5) / 10, 0, 1);
         return 1 + forma + clima;
     }
+
+    /// <summary>De -2 (muy baja) a 2 (muy alta), para mostrarlo sin porcentajes.</summary>
+    public static int Nivel(double factor) => ((factor - 1) * 100) switch
+    {
+        >= 2 => 2,
+        >= 0.7 => 1,
+        > -0.7 => 0,
+        > -2 => -1,
+        _ => -2,
+    };
 }

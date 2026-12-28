@@ -10,9 +10,10 @@ public partial class Menu : Control
     private readonly ConfigFile _opciones = new();
     private readonly AudioStreamPlayer _musica = new();
     private Control? _pantalla;
-    private IReadOnlyList<Etapa> _etapas = [];
     private IReadOnlyList<Corredor> _corredores = [];
     private string _error = "";
+
+    private static BaseDatos Base() => new(ProjectSettings.GlobalizePath("user://sycling.db"));
 
     private static string Datos => OS.HasFeature("editor")
         ? ProjectSettings.GlobalizePath("res://").PathJoin("../data")
@@ -27,9 +28,8 @@ public partial class Menu : Control
         AplicarMusica();
         try
         {
-            using var bd = new BaseDatos(ProjectSettings.GlobalizePath("user://sycling.db"));
+            using var bd = Base();
             bd.ImportarCarpeta(Datos);   // hasta que haya editor, mandan los ficheros de data/
-            _etapas = bd.Etapas();
             _corredores = bd.Corredores();
         }
         catch (Exception ex)
@@ -73,22 +73,75 @@ public partial class Menu : Control
     {
         var c = Nueva("SYCLING");
         Boton(c, "Nueva carrera profesional (más adelante)", null);
-        Boton(c, "Nueva carrera por etapas", _error == "" ? Seleccion : null);
+        Boton(c, "Carreras (calendario)", _error == "" ? Calendario : null);
         Boton(c, "Opciones", Opciones);
         Boton(c, "Salir", () => GetTree().Quit());
         if (_error != "") c.AddChild(Texto($"No se han podido cargar los datos:\n{_error}", 16));
     }
 
-    private void Seleccion()
+    private static readonly string[] Meses =
+        ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+    private void Calendario()
     {
-        var c = Nueva("Carrera por etapas");
-        c.AddChild(Texto("Etapas", 20));
-        var casillas = _etapas.Select(e =>
+        var c = Nueva("Calendario");
+        using (var bd = Base())
+            foreach (var carrera in bd.Calendario())
+            {
+                string dias = carrera.Etapas.Count == 1 ? "1 día" : $"{carrera.Etapas.Count} etapas";
+                Boton(c, $"{carrera.Dia} {Meses[carrera.Mes - 1]}  ·  {carrera.Nombre}  ·  {dias}", () => Seleccion(carrera));
+            }
+        Boton(c, "Crear carrera", CrearCarrera);
+        Boton(c, "Volver", Principal);
+    }
+
+    private void CrearCarrera()
+    {
+        var c = Nueva("Nueva carrera");
+        var nombre = new LineEdit { PlaceholderText = "Nombre de la carrera" };
+        c.AddChild(nombre);
+
+        var fecha = new HBoxContainer();
+        fecha.AddChild(Texto("Fecha de salida", 16));
+        var dia = new SpinBox { MinValue = 1, MaxValue = 31, Value = 1 };
+        var mes = new OptionButton();
+        foreach (var m in Meses) mes.AddItem(m);
+        fecha.AddChild(dia);
+        fecha.AddChild(mes);
+        c.AddChild(fecha);
+
+        c.AddChild(Texto("Pulsa las etapas en el orden en que se corren", 14));
+        var elegidas = new List<(string Clave, Etapa Etapa)>();
+        var lista = Texto("(ninguna)", 16);
+        void Listar() => lista.Text = elegidas.Count == 0 ? "(ninguna)"
+            : string.Join("\n", elegidas.Select((e, i) => $"{i + 1}. {e.Etapa.Nombre}"));
+        using (var bd = Base())
+            foreach (var etapa in bd.EtapasConClave())
+                Boton(c, "+ " + etapa.Etapa.Nombre, () => { elegidas.Add(etapa); Listar(); });
+        c.AddChild(lista);
+        Boton(c, "Vaciar la lista", () => { elegidas.Clear(); Listar(); });
+
+        var aviso = Texto("", 16);
+        Boton(c, "Guardar", () =>
         {
-            var casilla = new CheckBox { Text = e.Nombre, ButtonPressed = true };
-            c.AddChild(casilla);
-            return casilla;
-        }).ToList();
+            try
+            {
+                using var bd = Base();
+                string titulo = nombre.Text.Trim();
+                if (bd.Carreras().Contains(titulo)) { aviso.Text = "Ya hay una carrera con ese nombre."; return; }
+                bd.GuardarCarrera(titulo, mes.Selected + 1, (int)dia.Value, elegidas.Select(e => e.Clave).ToList());
+                Calendario();
+            }
+            catch (DatosInvalidosException ex) { aviso.Text = ex.Message; }
+        });
+        Boton(c, "Volver", Calendario);
+        c.AddChild(aviso);
+    }
+
+    private void Seleccion(CarreraGuardada carrera)
+    {
+        var c = Nueva(carrera.Nombre);
+        c.AddChild(Texto(string.Join("\n", carrera.Etapas.Select(e => e.Nombre)), 16));
 
         var equipos = _corredores.Select(x => x.Equipo).Distinct().ToList();
         c.AddChild(Texto("Tu equipo y tu corredor", 20));
@@ -117,15 +170,14 @@ public partial class Menu : Control
         dificultad.Selected = 1;
         c.AddChild(dificultad);
 
-        var aviso = Texto("", 16);
         Boton(c, "Empezar", () =>
+            Correr(carrera.Etapas, Plantilla()[corredor.Selected].Dorsal, (Dificultad)dificultad.Selected));
+        Boton(c, "Borrar carrera", () =>
         {
-            var elegidas = _etapas.Where((_, i) => casillas[i].ButtonPressed).ToList();
-            if (elegidas.Count == 0) aviso.Text = "Elige al menos una etapa.";
-            else Correr(elegidas, Plantilla()[corredor.Selected].Dorsal, (Dificultad)dificultad.Selected);
+            using (var bd = Base()) bd.BorrarCarrera(carrera.Nombre);
+            Calendario();
         });
-        Boton(c, "Volver", Principal);
-        c.AddChild(aviso);
+        Boton(c, "Volver", Calendario);
     }
 
     private void Correr(IReadOnlyList<Etapa> etapas, int dorsal, Dificultad dificultad)

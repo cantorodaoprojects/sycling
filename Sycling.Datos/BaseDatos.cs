@@ -8,6 +8,9 @@ public sealed record Corredor(int Dorsal, string Equipo, Ciclista Ciclista, stri
 public sealed record Equipo(string Nombre, string Color, Ciclista[] Corredores);
 public sealed record Liga(Equipo[] Equipos);
 
+/// <summary>Una carrera del calendario, de uno o varios dias.</summary>
+public sealed record CarreraGuardada(string Nombre, int Mes, int Dia, IReadOnlyList<Etapa> Etapas);
+
 /// <summary>Equipos, ciclistas, etapas y carreras en un fichero SQLite.</summary>
 public sealed class BaseDatos : IDisposable
 {
@@ -37,6 +40,9 @@ public sealed class BaseDatos : IDisposable
                 etapa_id INTEGER NOT NULL REFERENCES etapas(id),
                 PRIMARY KEY (carrera_id, orden));
             """);
+        // Bases creadas antes del calendario: se les anade la fecha (mes-dia).
+        if (!Leer("SELECT name FROM pragma_table_info('carreras')", f => f.GetString(0)).Contains("fecha"))
+            Ejecutar("ALTER TABLE carreras ADD COLUMN fecha TEXT NOT NULL DEFAULT '01-01'");
     }
 
     /// <summary>Sustituye todos los equipos y ciclistas por los del fichero.</summary>
@@ -70,17 +76,36 @@ public sealed class BaseDatos : IDisposable
             "ON CONFLICT(clave) DO UPDATE SET ficha = excluded.ficha", clave, json);
     }
 
-    public void GuardarCarrera(string nombre, params string[] claves)
+    /// <summary>Crea la carrera, o la sustituye si ya hay una con ese nombre.</summary>
+    public void GuardarCarrera(string nombre, int mes, int dia, IReadOnlyList<string> claves)
     {
+        if (string.IsNullOrWhiteSpace(nombre)) throw new DatosInvalidosException("La carrera necesita un nombre.");
+        if (claves.Count == 0) throw new DatosInvalidosException("La carrera necesita al menos una etapa.");
+        if (mes is < 1 or > 12 || dia < 1 || dia > DateTime.DaysInMonth(2027, mes))
+            throw new DatosInvalidosException("Esa fecha no existe.");
+
         using var transaccion = _conexion.BeginTransaction();
         Ejecutar("DELETE FROM carreras WHERE nombre = $a", nombre);
-        Ejecutar("INSERT INTO carreras (nombre) VALUES ($a)", nombre);
-        for (int i = 0; i < claves.Length; i++)
+        Ejecutar("INSERT INTO carreras (nombre, fecha) VALUES ($a, $b)", nombre, $"{mes:00}-{dia:00}");
+        for (int i = 0; i < claves.Count; i++)
             Ejecutar("INSERT INTO carrera_etapas (carrera_id, orden, etapa_id) VALUES (" +
                 "(SELECT id FROM carreras WHERE nombre = $a), $b, (SELECT id FROM etapas WHERE clave = $c))",
                 nombre, i + 1, claves[i]);
         transaccion.Commit();
     }
+
+    public void BorrarCarrera(string nombre) => Ejecutar("DELETE FROM carreras WHERE nombre = $a", nombre);
+
+    /// <summary>Las carreras ordenadas por fecha.</summary>
+    public IReadOnlyList<CarreraGuardada> Calendario() => Leer(
+        "SELECT nombre, fecha FROM carreras ORDER BY fecha, nombre",
+        f => (Nombre: f.GetString(0), Fecha: f.GetString(1)))
+        .Select(c => new CarreraGuardada(c.Nombre, int.Parse(c.Fecha[..2]), int.Parse(c.Fecha[3..]), EtapasDe(c.Nombre)))
+        .ToList();
+
+    /// <summary>Las etapas con la clave que las identifica.</summary>
+    public IReadOnlyList<(string Clave, Etapa Etapa)> EtapasConClave() => Leer(
+        "SELECT clave, ficha FROM etapas ORDER BY clave", f => (f.GetString(0), Carga.Etapa(f.GetString(1))));
 
     public IReadOnlyList<Corredor> Corredores() => Leer(
         "SELECT c.dorsal, e.nombre, c.ficha, e.color FROM ciclistas c JOIN equipos e ON e.id = c.equipo_id ORDER BY c.dorsal",
@@ -104,7 +129,16 @@ public sealed class BaseDatos : IDisposable
         var ficheros = Directory.GetFiles(Path.Combine(carpeta, "etapas"), "?-*.json").Order().ToArray();
         foreach (var f in ficheros)
             ImportarEtapa(Path.GetFileNameWithoutExtension(f), File.ReadAllText(f));
-        GuardarCarrera("Vuelta de prueba", ficheros.Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray());
+        // Carreras de partida: solo si no existen, para no pisar lo que cambies.
+        var claves = ficheros.Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
+        var hay = Carreras();
+        void Partida(string nombre, int mes, int dia, params string[] etapas)
+        {
+            if (!hay.Contains(nombre) && etapas.All(claves.Contains)) GuardarCarrera(nombre, mes, dia, etapas);
+        }
+        Partida("Clásica de la montaña", 4, 18, "3-montana");
+        Partida("Vuelta de prueba", 6, 7, "1-llana", "2-media-montana", "3-montana");
+        Ejecutar("UPDATE carreras SET fecha = '06-07' WHERE nombre = 'Vuelta de prueba' AND fecha = '01-01'");
     }
 
     private SqliteCommand Orden(string sql, object[] valores)

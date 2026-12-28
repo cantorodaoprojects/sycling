@@ -35,7 +35,7 @@ public class BaseDatosTests
         bd.ImportarCarpeta(Path.Combine(AppContext.BaseDirectory, "data"));
         Assert.Equal(48, bd.Corredores().Count);
         Assert.Equal(3, bd.Etapas().Count);
-        Assert.Single(bd.Carreras());
+        Assert.Equal(2, bd.Carreras().Count);
     });
 
     [Fact]
@@ -46,4 +46,21 @@ public class BaseDatosTests
         Assert.StartsWith("Etapa 1", etapas[0].Nombre);
         Assert.StartsWith("Etapa 3", etapas[2].Nombre);
     });
+
+    [Fact]
+    public void El_calendario_ordena_por_fecha() => ConBase(bd =>
+    {
+        bd.GuardarCarrera("Primera", 2, 1, ["1-llana", "1-llana"]);
+        var calendario = bd.Calendario();
+        Assert.Equal(3, calendario.Count);
+        Assert.Equal("Primera", calendario[0].Nombre);
+        Assert.Equal(2, calendario[0].Etapas.Count);
+        bd.BorrarCarrera("Primera");
+        Assert.Equal(2, bd.Calendario().Count);
+    });
+
+    [Fact]
+    public void No_guarda_una_carrera_con_fecha_imposible() => ConBase(bd =>
+        Assert.Throws<Sycling.Core.DatosInvalidosException>(() =>
+            bd.GuardarCarrera("Mala", 2, 30, ["1-llana"])));
 }

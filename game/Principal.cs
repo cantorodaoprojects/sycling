@@ -29,6 +29,7 @@ public partial class Principal : Control
     private string _fichero = "";
     private Etapa _etapa = null!;
     private int _numero;
+    private bool _depurar;             // F3: muestra los porcentajes
     private readonly DateTime _inicio = DateTime.Now;
     private Label _pie = null!;
     private IReadOnlyList<Tramo> _tramos = null!;
@@ -190,6 +191,7 @@ public partial class Principal : Control
             case Key.C: _peloton.CambiarColocacion(_sel); break;
             case Key.V: _peloton.CambiarModo(_sel); break;
             case Key.Z: _carretera.CambiarZoom(); break;
+            case Key.F3: _carretera.Depurar = _depurar = !_depurar; break;
             case Key.T: _escala = (_escala + 1) % Escalas.Length; break;
             case Key.Space: _pausa = !_pausa; break;
             case Key.Enter: Reiniciar(); return;
@@ -242,8 +244,26 @@ public partial class Principal : Control
         Pintar();
     }
 
-    private string Cabecera() =>
-        $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {(Motivacion.Factor(_sel.Ciclista, _etapa) - 1) * 100:+0.0;-0.0;0} %  |  cansancio {(_sel.Ciclista.Frescura - 1) * 100:0.0;-0.0;0} %";
+    private string Cabecera()
+    {
+        double animo = Motivacion.Factor(_sel.Ciclista, _etapa);
+        string motivacion = Motivacion.Nivel(animo) switch
+        {
+            2 => "▲▲ muy alta",
+            1 => "▲ alta",
+            0 => "► normal",
+            -1 => "▼ baja",
+            _ => "▼▼ muy baja",
+        };
+        double frescura = _sel.Ciclista.Frescura;
+        string cuerpo = frescura > 0.99 ? "fresco" : frescura > 0.97 ? "algo cansado" : "cansado";
+        if (_depurar)
+        {
+            motivacion += $" ({(animo - 1) * 100:+0.0;-0.0;0} %)";
+            cuerpo += $" ({(frescura - 1) * 100:0.0;-0.0;0} %)";
+        }
+        return $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {motivacion}  |  {cuerpo}";
+    }
 
     private Color ColorDe(int dorsal) => new(Corredores.First(c => c.Dorsal == dorsal).Color);
 
