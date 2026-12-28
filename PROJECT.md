@@ -234,7 +234,7 @@ Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
 - [x] **2. Panel del equipo:** órdenes a los seis (manual o automático, postura, marcha e intensidad) y dibujo de platos, cadena y piñones. Las teclas actúan sobre el seleccionado.
 - [x] **3. Carretera:** tipos de vía, curvas visibles y rosa de los vientos.
 - [ ] **4. Editor:** equipos, ciclistas y etapas. La base de datos pasa a mandar sobre los ficheros de `data`.
-- [ ] **5. Carreras y calendario.**
+- [x] **5. Carreras y calendario:** carreras de uno o varios días con fecha; crear y borrar. Rosa de los vientos con veleta e iconos; motivación sin porcentajes (F3 los muestra).
 
 ### Ideas de futuro (carrera profesional)
 
@@ -242,3 +242,4 @@ Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
 - Clasificación UCI de temporada, con puntos por etapas y generales.
 - Carreras de un día, de varios días y las tres grandes.
 - Clasificaciones de la montaña y por puntos en las etapas.
+- Energía en dos barras bajo cada corredor: etapa (amarilla) y ataques (roja), en lugar del porcentaje.
