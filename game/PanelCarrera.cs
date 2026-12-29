@@ -21,6 +21,10 @@ public partial class PanelCarrera : RichTextLabel
                 t.Append($"[font_size=12]      {string.Join(", ", g.Corredores.Select(p => p.Ciclista.Nombre))}[/font_size]\n");
         }
 
+        var tiran = peloton.Participantes.Where(p => p.Tirando && p.Grupo == yo.Grupo && p.LlegadaS is null)
+            .Select(p => p.Equipo).Distinct().ToList();
+        if (tiran.Count > 0)
+            t.Append($"\n[font_size=12]Tiran en tu grupo: {string.Join(", ", tiran.Take(4))}{(tiran.Count > 4 ? "…" : "")}[/font_size]\n");
         Text = t.ToString();
     }
 

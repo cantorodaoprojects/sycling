@@ -21,6 +21,7 @@ public sealed class Participante(int dorsal, string equipo, Ciclista ciclista, M
     internal int Orden;                            // sitio en su grupo al empezar el paso
     internal double AtacaHastaS;                   // mientras dure, va por libre
     public Papel Papel { get; internal set; } = Papel.Gregario;
+    public bool Tirando { get; internal set; }     // va en la fila de relevos
 
     // Solo para los de tu equipo: lo que les ordenas.
     public Mando? Mando { get; internal set; }
@@ -35,7 +36,6 @@ public sealed class Participante(int dorsal, string equipo, Ciclista ciclista, M
 public sealed class Peloton
 {
     private const double CorteM = 25;     // hueco a partir del cual es otro grupo
-    private const double RelevoS = 45;    // cada cuanto cambia quien tira
 
     private readonly List<Participante> _todos = [];
     private readonly IA _ia;
@@ -107,7 +107,14 @@ public sealed class Peloton
 
         foreach (var grupo in grupos)
         {
-            var tirador = Tirador(grupo);
+            var equiposDelante = grupos.Where(g => g[0].Grupo < grupo[0].Grupo)
+                .SelectMany(g => g).Select(p => p.Equipo).ToHashSet();
+            // Los que pueden tirar: ni tus corredores con ordenes ni los que van atacando.
+            var libres = grupo.Where(p => p != Jugador && !p.Manual && p.Colocacion is null
+                && p.AtacaHastaS <= TiempoS).ToList();
+            var fila = Tactica.Relevos(grupo, libres, equiposDelante,
+                LongitudM - grupo[0].Estado.DistanciaM, _ia.Dificultad, TiempoS);
+            var tirador = fila.Count > 0 ? fila[0] : grupo[0];
             double faltan = LongitudM - grupo[0].Estado.DistanciaM;
             if (decidir && _ia.Atacante(grupo, Jugador, faltan) is { } nuevo)
             {
@@ -124,9 +131,9 @@ public sealed class Peloton
                 : grupo.Where(p => p.AtacaHastaS > TiempoS && !p.Manual).MaxBy(p => p.Estado.DistanciaM);
             var referencia = mandado is not null && atacante != mandado ? mandado : tirador;
 
-            var sitios = Ordenar(grupo, referencia);
-            var equiposDelante = grupos.Where(g => g[0].Grupo < grupo[0].Grupo)
-                .SelectMany(g => g).Select(p => p.Equipo).ToHashSet();
+            var sitios = Ordenar(grupo, referencia, fila, faltan);
+            var enFila = fila.ToHashSet();
+            foreach (var p in grupo) p.Tirando = grupo.Count > 1 && (enFila.Contains(p) || p == mandado);
             // Los grupos cortados aprietan para volver.
             double caza = grupo[0].Grupo > 1 ? _ia.Caza : 1;
 
@@ -179,21 +186,6 @@ public sealed class Peloton
         return grupos;
     }
 
-    /// <summary>Rival que marca el ritmo: se turnan los que van mas frescos.</summary>
-    private Participante Tirador(List<Participante> grupo)
-    {
-        // Subiendo marcan el ritmo los mejores escaladores; en llano, los rodadores.
-        bool subida = grupo[0].Motor.TramoActual.PendientePct > 3;
-        var candidatos = grupo.Where(p => p != Jugador && !p.Manual && p.Colocacion is null)   // con sitio ordenado no tiran
-            .OrderByDescending(p => p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista) > 0.5)
-            .ThenByDescending(p => subida ? p.Ciclista.Atributos.Escalador : p.Ciclista.Atributos.Rodador)
-            .ThenBy(p => p.Dorsal)   // desempate fijo: si no, el relevo salta a cada paso
-            .ToList();
-        if (candidatos.Count == 0) return grupo[0];
-        int frescos = Math.Max(1, candidatos.Count / 4);
-        return candidatos[(int)(TiempoS / RelevoS) * 7 % frescos];
-    }
-
     /// <summary>Cuantos ruedan en paralelo: menos en carreteras estrechas y a mucha velocidad.</summary>
     public static int Ancho(TipoCarretera carretera, double velocidadMs)
     {
@@ -240,30 +232,40 @@ public sealed class Peloton
     /// Reparte los sitios del grupo en filas. Devuelve los metros que cada uno
     /// quiere llevar por detras de quien tira, y le asigna carril.
     /// </summary>
-    private Dictionary<Participante, double> Ordenar(List<Participante> grupo, Participante referencia)
+    private Dictionary<Participante, double> Ordenar(List<Participante> grupo, Participante referencia,
+        List<Participante> fila, double faltanM)
     {
-        var orden = grupo.Where(p => p != referencia && p.Colocacion is null)
-            .OrderBy(p => p.Dorsal * 29 % 97).ThenBy(p => p.Dorsal).ToList();
+        // En cabeza, quien tira y detras el resto de la fila, uno a uno.
+        var cabeza = fila.Where(p => p != referencia).Prepend(referencia).ToList();
+        var enCabeza = cabeza.ToHashSet();
+        bool subida = referencia.Motor.TramoActual.PendientePct > 3;
+        var interesados = Tactica.Interesados(grupo, subida, faltanM, 3);
+
+        var orden = Tactica.Trenes(grupo.Where(p => !enCabeza.Contains(p) && p.Colocacion is null),
+            interesados, faltanM).ToList();
         // Los que tienen sitio ordenado se meten donde toca.
-        foreach (var p in grupo.Where(p => p != referencia && p.Colocacion is not null).OrderBy(p => p.Dorsal))
+        foreach (var p in grupo.Where(p => !enCabeza.Contains(p) && p.Colocacion is not null).OrderBy(p => p.Dorsal))
         {
             int sitio = p.Colocacion switch
             {
-                Colocacion.Cabeza => Math.Min(2, orden.Count),
+                Colocacion.Cabeza => Math.Min(1, orden.Count),
                 Colocacion.Medio => orden.Count / 2,
                 _ => orden.Count,
             };
             orden.Insert(sitio, p);
         }
-        orden.Insert(0, referencia);
 
         int ancho = Ancho(referencia.Motor.TramoActual.Carretera, referencia.Estado.VelocidadMs);
         var sitios = new Dictionary<Participante, double>();
+        for (int i = 0; i < cabeza.Count; i++)
+        {
+            (cabeza[i].Carril, cabeza[i].Ancho) = (ancho / 2, ancho);
+            sitios[cabeza[i]] = i * 2.0;
+        }
         for (int i = 0; i < orden.Count; i++)
         {
-            orden[i].Carril = i % ancho;
-            orden[i].Ancho = ancho;
-            sitios[orden[i]] = i / ancho * 2.2 + orden[i].Dorsal * 53 % 10 * 0.25;   // algo de desorden
+            (orden[i].Carril, orden[i].Ancho) = (i % ancho, ancho);
+            sitios[orden[i]] = cabeza.Count * 2.0 + i / ancho * 2.2 + orden[i].Dorsal * 53 % 10 * 0.25;
         }
         return sitios;
     }

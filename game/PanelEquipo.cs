@@ -74,7 +74,7 @@ public partial class PanelEquipo : VBoxContainer
             var p = peloton.Equipo[i];
             string donde = p.LlegadaS is not null ? "meta" : $"g{p.Grupo}";
             double reserva = p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista) * 100;
-            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}  ·  {reserva:F0} %{(p.Manual ? "  M" : "")}";
+            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}  ·  {reserva:F0} %{(p.Manual ? "  M" : "")}{(p.Tirando ? "  » tira" : "")}";
             _corredores[i].AddThemeColorOverride("font_color", p == sel ? Colors.White : color(p.Dorsal).Lightened(0.5f));
         }
 

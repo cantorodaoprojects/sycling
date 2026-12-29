@@ -133,10 +133,12 @@ public partial class Carretera : Control
             float relativa = _posiciones[p.Dorsal] = Math.Abs(real - antes) > 30 ? real : Mathf.Lerp(antes, real, 0.2f);
             if (Math.Abs(relativa) > metros * 0.7f) continue;
 
-            int carril = p.Dorsal * 7919 % 97 % 9;
+            // Cada uno en su carril, con su pequeno vaiven para que no parezca una formacion.
             float apertura = p.Ancho <= 2 ? 0.3f : 1;
-            float objetivo = (carril - 4) * ancho / 10 * apertura;
-            float desvio = _alturas[p.Dorsal] = Mathf.Lerp(_alturas.GetValueOrDefault(p.Dorsal, objetivo), objetivo, 0.1f);
+            float vaiven = MathF.Sin((float)_peloton.TiempoS * 0.12f + p.Dorsal) * 5 + (p.Dorsal * 53 % 7 - 3) * 1.6f;
+            float objetivo = (p.Carril - (p.Ancho - 1) / 2f) * ancho * 0.11f * apertura
+                + (p.Tirando ? vaiven * 0.2f : vaiven * ancho / 170);
+            float desvio = _alturas[p.Dorsal] = Mathf.Lerp(_alturas.GetValueOrDefault(p.Dorsal, objetivo), objetivo, 0.08f);
 
             double d = _sel.Estado.DistanciaM + relativa;
             var centro = punto(d) + lado(d) * desvio;
