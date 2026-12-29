@@ -32,15 +32,22 @@ public class GeneradorTests
         Assert.True(jovenes > todos.Where(c => c.Edad >= 30).Average(c => c.Potencial) + 2);
     }
 
-    [Fact]
-    public void Se_convocan_8_equipos_de_6_de_tu_categoria()
+    [Theory]
+    [InlineData(1, 180, 20)]
+    [InlineData(2, 112, 16)]
+    [InlineData(3, 72, 12)]
+    public void Cada_nivel_tiene_su_peloton(int nivel, int corredores, int equipos)
     {
         int dorsal = 1;
         var todos = Generador.Liga().Equipos.SelectMany(e => e.Corredores.Select(c =>
             new Corredor(dorsal++, e.Nombre, c, e.Color, e.Categoria))).ToList();
-        var lista = Convocatoria.Elegir(todos, 400, 3);
-        Assert.Equal(48, lista.Count);
-        Assert.True(lista.Any(c => c.Dorsal == 400));
-        Assert.True(lista.All(c => c.Categoria == todos[399].Categoria));
+        var mios = Convocatoria.Sugerida(todos.Where(c => c.Equipo == todos[0].Equipo).ToList(),
+            Convocatoria.Reglas(nivel).PorEquipo).Select(c => c.Dorsal).ToList();
+
+        var salida = Convocatoria.Carrera(todos, mios, nivel, 3);
+
+        Assert.Equal(corredores, salida.Count);
+        Assert.Equal(equipos, salida.Select(c => c.Equipo).Distinct().Count());
+        Assert.True(mios.All(d => salida.Any(c => c.Dorsal == d)));
     }
 }

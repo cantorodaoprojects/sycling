@@ -106,7 +106,7 @@ public partial class Principal : Control
         Boton(botones, "Siguiente etapa (N)", Key.N);
         Boton(botones, "Menú (Esc)", Key.Escape);
 
-        var ayuda = Texto("1-6 corredor  ·  V modo  ·  C posición  ·  D S A postura  ·  ↑↓ piñón  ·  P plato  ·  ←→ intensidad", 12);
+        var ayuda = Texto("1-9 corredor  ·  V modo  ·  C posición  ·  D S A postura  ·  ↑↓ piñón  ·  P plato  ·  ←→ intensidad", 12);
         ayuda.Modulate = new Color(1, 1, 1, 0.65f);
         columna.AddChild(ayuda);
 
@@ -175,7 +175,7 @@ public partial class Principal : Control
     {
         switch (tecla)
         {
-            case >= Key.Key1 and <= Key.Key6:
+            case >= Key.Key1 and <= Key.Key9:
                 int numero = (int)(tecla - Key.Key1);
                 if (numero < _peloton.Equipo.Count) _sel = _peloton.Equipo[numero];
                 break;
@@ -265,7 +265,9 @@ public partial class Principal : Control
         return $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {motivacion}  |  {cuerpo}";
     }
 
-    private Color ColorDe(int dorsal) => new(Corredores.First(c => c.Dorsal == dorsal).Color);
+    private Dictionary<int, Color>? _colores;
+    private Color ColorDe(int dorsal) =>
+        (_colores ??= Corredores.ToDictionary(c => c.Dorsal, c => new Color(c.Color)))[dorsal];
 
     private string TextoGrupo()
     {

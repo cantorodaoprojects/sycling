@@ -17,8 +17,8 @@ public partial class PanelEquipo : VBoxContainer
 
     public override void _Ready()
     {
-        AddThemeConstantOverride("separation", 3);
-        for (int i = 0; i < 6; i++)
+        AddThemeConstantOverride("separation", 2);
+        for (int i = 0; i < 9; i++)
         {
             var boton = Boton(this, "", Key.Key1 + i);
             boton.Alignment = HorizontalAlignment.Left;

@@ -1,27 +1,44 @@
 namespace Sycling.Datos;
 
-/// <summary>
-/// Quien corre. De momento 8 equipos de 6, de la categoria del tuyo; los niveles de
-/// carrera y la eleccion a mano llegan en el paso siguiente.
-/// </summary>
+/// <summary>Quien corre una carrera, segun su nivel.</summary>
 public static class Convocatoria
 {
-    public static IReadOnlyList<Corredor> Elegir(IReadOnlyList<Corredor> todos, int elegido, int semilla,
-        int equipos = 8, int porEquipo = 6)
+    /// <summary>Equipos de cada categoria y corredores por equipo.</summary>
+    public static (int ProTour, int Continental, int PorEquipo) Reglas(int nivel) => nivel switch
     {
-        var yo = todos.Single(c => c.Dorsal == elegido);
-        var rivales = todos.Where(c => c.Categoria == yo.Categoria && c.Equipo != yo.Equipo)
-            .Select(c => c.Equipo).Distinct().ToList();
-        var azar = new Random(semilla);
-        var nombres = rivales.OrderBy(_ => azar.Next()).Take(equipos - 1).Prepend(yo.Equipo);
+        1 => (18, 2, 9),
+        2 => (8, 8, 7),
+        _ => (0, 12, 6),
+    };
 
-        return nombres.SelectMany(equipo => Seis(todos.Where(c => c.Equipo == equipo).ToList(),
-                equipo == yo.Equipo ? yo : null, porEquipo))
-            .OrderBy(c => c.Dorsal).ToList();
+    /// <summary>
+    /// Toda la salida: tu equipo con los que hayas elegido y, de los demas,
+    /// equipos al azar con sus corredores mas adecuados.
+    /// </summary>
+    public static IReadOnlyList<Corredor> Carrera(IReadOnlyList<Corredor> todos,
+        IReadOnlyCollection<int> misDorsales, int nivel, int semilla)
+    {
+        var mios = todos.Where(c => misDorsales.Contains(c.Dorsal)).ToList();
+        var mio = mios[0];
+        var (proTour, continental, porEquipo) = Reglas(nivel);
+        var azar = new Random(semilla);
+
+        var equipos = todos.Where(c => c.Equipo != mio.Equipo)
+            .Select(c => (c.Equipo, c.Categoria)).Distinct()
+            .OrderBy(_ => azar.Next()).ToList();
+        // Tu equipo ocupa una plaza de su categoria (o de la que haya, si va invitado).
+        if (mio.Categoria == CategoriaEquipo.ProTour && proTour > 0) proTour--;
+        else continental--;
+
+        var rivales = equipos.Where(e => e.Categoria == CategoriaEquipo.ProTour).Take(proTour)
+            .Concat(equipos.Where(e => e.Categoria == CategoriaEquipo.Continental).Take(continental));
+
+        return rivales.SelectMany(e => Sugerida(todos.Where(c => c.Equipo == e.Equipo).ToList(), porEquipo))
+            .Concat(mios).OrderBy(c => c.Dorsal).ToList();
     }
 
     /// <summary>El mejor escalando, rodando y esprintando, y el resto por valor total.</summary>
-    private static IEnumerable<Corredor> Seis(List<Corredor> plantilla, Corredor? fijo, int cuantos)
+    public static IReadOnlyList<Corredor> Sugerida(IReadOnlyList<Corredor> plantilla, int cuantos)
     {
         var elegidos = new List<Corredor>();
         void Meter(IEnumerable<Corredor> candidatos)
@@ -29,7 +46,6 @@ public static class Convocatoria
             var c = candidatos.FirstOrDefault(x => !elegidos.Contains(x));
             if (c is not null && elegidos.Count < cuantos) elegidos.Add(c);
         }
-        if (fijo is not null) elegidos.Add(fijo);
         Meter(plantilla.OrderByDescending(c => c.Ciclista.Atributos.Escalador));
         Meter(plantilla.OrderByDescending(c => c.Ciclista.Atributos.Sprint));
         Meter(plantilla.OrderByDescending(c => c.Ciclista.Atributos.Rodador));

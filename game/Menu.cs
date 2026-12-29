@@ -82,15 +82,33 @@ public partial class Menu : Control
     private static readonly string[] Meses =
         ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
+    private static readonly string[] Tipos = ["Todas", "Un día", "Vueltas", "Grandes vueltas"];
+    private int _tipo;
+
+    private static int TipoDe(CarreraGuardada c) => c.Etapas.Count switch { 1 => 1, >= 15 => 3, _ => 2 };
+
     private void Calendario()
     {
         var c = Nueva("Calendario");
+        var filtro = new OptionButton();
+        foreach (var t in Tipos) filtro.AddItem(t);
+        filtro.Selected = _tipo;
+        filtro.ItemSelected += i => { _tipo = (int)i; Calendario(); };
+        c.AddChild(filtro);
+
+        // La lista se desplaza: habra muchas carreras.
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 420) };
+        var lista = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        scroll.AddChild(lista);
+        c.AddChild(scroll);
         using (var bd = Base())
-            foreach (var carrera in bd.Calendario())
+            foreach (var carrera in bd.Calendario().Where(x => _tipo == 0 || TipoDe(x) == _tipo))
             {
                 string dias = carrera.Etapas.Count == 1 ? "1 día" : $"{carrera.Etapas.Count} etapas";
-                Boton(c, $"{carrera.Dia} {Meses[carrera.Mes - 1]}  ·  {carrera.Nombre}  ·  {dias}", () => Seleccion(carrera));
+                Boton(lista, $"{carrera.Dia} {Meses[carrera.Mes - 1]}  ·  {carrera.Nombre}  ·  {dias}  ·  nivel {carrera.Nivel}",
+                    () => Seleccion(carrera));
             }
+        if (lista.GetChildCount() == 0) lista.AddChild(Texto("No hay carreras de este tipo.", 16));
         Boton(c, "Crear carrera", CrearCarrera);
         Boton(c, "Volver", Principal);
     }
@@ -109,6 +127,11 @@ public partial class Menu : Control
         fecha.AddChild(dia);
         fecha.AddChild(mes);
         c.AddChild(fecha);
+        var nivel = new OptionButton();
+        foreach (var n in new[] { "Nivel 1: ProTour, 180 corredores", "Nivel 2: 112 corredores", "Nivel 3: continental, 72 corredores" })
+            nivel.AddItem(n);
+        nivel.Selected = 2;
+        c.AddChild(nivel);
 
         c.AddChild(Texto("Pulsa las etapas en el orden en que se corren", 14));
         var elegidas = new List<(string Clave, Etapa Etapa)>();
@@ -129,7 +152,7 @@ public partial class Menu : Control
                 using var bd = Base();
                 string titulo = nombre.Text.Trim();
                 if (bd.Carreras().Contains(titulo)) { aviso.Text = "Ya hay una carrera con ese nombre."; return; }
-                bd.GuardarCarrera(titulo, mes.Selected + 1, (int)dia.Value, elegidas.Select(e => e.Clave).ToList());
+                bd.GuardarCarrera(titulo, mes.Selected + 1, (int)dia.Value, elegidas.Select(e => e.Clave).ToList(), nivel.Selected + 1);
                 Calendario();
             }
             catch (DatosInvalidosException ex) { aviso.Text = ex.Message; }
@@ -141,43 +164,88 @@ public partial class Menu : Control
     private void Seleccion(CarreraGuardada carrera)
     {
         var c = Nueva(carrera.Nombre);
-        c.AddChild(Texto(string.Join("\n", carrera.Etapas.Select(e => e.Nombre)), 16));
+        var (_, _, plazas) = Convocatoria.Reglas(carrera.Nivel);
+        var columnas = new HBoxContainer();
+        columnas.AddThemeConstantOverride("separation", 30);
+        c.AddChild(columnas);
+        var izquierda = new VBoxContainer { CustomMinimumSize = new Vector2(440, 0) };
+        var derecha = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0) };
+        columnas.AddChild(izquierda);
+        columnas.AddChild(derecha);
 
         var equipos = _corredores.Select(x => x.Equipo).Distinct().ToList();
-        c.AddChild(Texto("Tu equipo y tu corredor", 20));
         var equipo = new OptionButton();
-        var corredor = new OptionButton();
         equipos.ForEach(e => equipo.AddItem($"{e}  ({_corredores.First(x => x.Equipo == e).Categoria})"));
-        c.AddChild(equipo);
-        c.AddChild(corredor);
+        izquierda.AddChild(equipo);
+        var cuenta = Texto("", 14);
+        izquierda.AddChild(cuenta);
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 430) };
+        var lista = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        scroll.AddChild(lista);
+        izquierda.AddChild(scroll);
 
-        List<Corredor> Plantilla() => _corredores.Where(x => x.Equipo == equipos[equipo.Selected]).ToList();
-        void Rellenar()
-        {
-            corredor.Clear();
-            foreach (var x in Plantilla())
-            {
-                var a = x.Ciclista.Atributos;
-                corredor.AddItem($"{x.Ciclista.Nombre}  {x.Ciclista.Nacionalidad}, {x.Ciclista.Edad} años  (esc {a.Escalador}, rod {a.Rodador}, spr {a.Sprint})");
-            }
-        }
-        equipo.ItemSelected += _ => Rellenar();
-        Rellenar();
-
-        c.AddChild(Texto("Dificultad", 20));
+        derecha.AddChild(Texto(string.Join("\n", carrera.Etapas.Take(8).Select(e => e.Nombre)) +
+            (carrera.Etapas.Count > 8 ? $"\ny {carrera.Etapas.Count - 8} más" : ""), 14));
+        derecha.AddChild(Texto("Tu corredor", 16));
+        var mio = new OptionButton();
+        derecha.AddChild(mio);
+        derecha.AddChild(Texto("Dificultad", 16));
         var dificultad = new OptionButton();
         foreach (var nombre in new[] { "Fácil", "Normal", "Difícil" }) dificultad.AddItem(nombre);
         dificultad.Selected = 1;
-        c.AddChild(dificultad);
+        derecha.AddChild(dificultad);
 
-        Boton(c, "Empezar", _corredores.Count == 0 ? null : () =>
-            Correr(carrera.Etapas, Plantilla()[corredor.Selected].Dorsal, (Dificultad)dificultad.Selected));
-        Boton(c, "Borrar carrera", () =>
+        var plantilla = new List<Corredor>();
+        var casillas = new List<CheckBox>();
+        var convocados = new List<Corredor>();
+        Button? empezar = null;
+        int necesarios = 0;
+
+        void Contar()
+        {
+            int antes = mio.Selected >= 0 && mio.Selected < convocados.Count ? convocados[mio.Selected].Dorsal : -1;
+            convocados = plantilla.Where((_, i) => casillas[i].ButtonPressed).ToList();
+            mio.Clear();
+            convocados.ForEach(x => mio.AddItem(x.Ciclista.Nombre));
+            if (convocados.Count > 0) mio.Selected = Math.Max(0, convocados.FindIndex(x => x.Dorsal == antes));
+            cuenta.Text = $"Convocados: {convocados.Count} de {necesarios}";
+            if (empezar is not null) empezar.Disabled = convocados.Count != necesarios || necesarios == 0;
+        }
+        void Rellenar()
+        {
+            plantilla = _corredores.Where(x => x.Equipo == equipos[equipo.Selected]).ToList();
+            necesarios = Math.Min(plazas, plantilla.Count);
+            var sugeridos = Convocatoria.Sugerida(plantilla, necesarios);
+            foreach (var hijo in lista.GetChildren()) hijo.QueueFree();
+            casillas.Clear();
+            foreach (var x in plantilla)
+            {
+                var a = x.Ciclista.Atributos;
+                var casilla = new CheckBox
+                {
+                    Text = $"{x.Ciclista.Nombre}  {x.Ciclista.Nacionalidad} {x.Ciclista.Edad}  ·  esc {a.Escalador} rod {a.Rodador} spr {a.Sprint}",
+                    ButtonPressed = sugeridos.Contains(x),
+                };
+                casilla.Toggled += _ => Contar();
+                casillas.Add(casilla);
+                lista.AddChild(casilla);
+            }
+            Contar();
+        }
+
+        if (equipos.Count > 0)
+        {
+            empezar = Boton(derecha, "Empezar", () => Correr(carrera, convocados.Select(x => x.Dorsal).ToList(),
+                convocados[mio.Selected].Dorsal, (Dificultad)dificultad.Selected));
+            equipo.ItemSelected += _ => Rellenar();
+            Rellenar();
+        }
+        Boton(derecha, "Borrar carrera", () =>
         {
             using (var bd = Base()) bd.BorrarCarrera(carrera.Nombre);
             Calendario();
         });
-        Boton(c, "Volver", Calendario);
+        Boton(derecha, "Volver", Calendario);
     }
 
     private void AbrirEditor()
@@ -196,10 +264,14 @@ public partial class Menu : Control
         AddChild(_pantalla);
     }
 
-    private void Correr(IReadOnlyList<Etapa> etapas, int dorsal, Dificultad dificultad)
+    private void Correr(CarreraGuardada carrera, IReadOnlyCollection<int> mios, int dorsal, Dificultad dificultad)
     {
         _pantalla?.QueueFree();
-        _pantalla = new Principal { Etapas = etapas, Corredores = Convocatoria.Elegir(_corredores, dorsal, System.Environment.TickCount), Dorsal = dorsal, Dificultad = dificultad, Salir = Principal };
+        var salida = Convocatoria.Carrera(_corredores, mios, carrera.Nivel, System.Environment.TickCount);
+        _pantalla = new Principal
+        {
+            Etapas = carrera.Etapas, Corredores = salida, Dorsal = dorsal, Dificultad = dificultad, Salir = Principal,
+        };
         AddChild(_pantalla);
     }
 

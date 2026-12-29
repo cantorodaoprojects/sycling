@@ -15,7 +15,7 @@ public sealed record Equipo(string Nombre, string Color, string Color2, Maillot 
 public sealed record Liga(Equipo[] Equipos);
 
 /// <summary>Una carrera del calendario, de uno o varios dias.</summary>
-public sealed record CarreraGuardada(string Nombre, int Mes, int Dia, IReadOnlyList<Etapa> Etapas);
+public sealed record CarreraGuardada(string Nombre, int Mes, int Dia, IReadOnlyList<Etapa> Etapas, int Nivel);
 
 /// <summary>Equipos, ciclistas, etapas y carreras en un fichero SQLite.</summary>
 public sealed class BaseDatos : IDisposable
@@ -52,6 +52,11 @@ public sealed class BaseDatos : IDisposable
         // Bases creadas antes del calendario: se les anade la fecha (mes-dia).
         if (!Leer("SELECT name FROM pragma_table_info('carreras')", f => f.GetString(0)).Contains("fecha"))
             Ejecutar("ALTER TABLE carreras ADD COLUMN fecha TEXT NOT NULL DEFAULT '01-01'");
+        if (!Leer("SELECT name FROM pragma_table_info('carreras')", f => f.GetString(0)).Contains("nivel"))
+        {
+            Ejecutar("ALTER TABLE carreras ADD COLUMN nivel INTEGER NOT NULL DEFAULT 3");
+            Ejecutar("UPDATE carreras SET nivel = 1 WHERE nombre = 'Clásica de la montaña'");
+        }
         var columnas = Leer("SELECT name FROM pragma_table_info('equipos')", f => f.GetString(0));
         foreach (var (columna, tipo) in new[]
         {
@@ -93,8 +98,9 @@ public sealed class BaseDatos : IDisposable
     }
 
     /// <summary>Crea la carrera, o la sustituye si ya hay una con ese nombre.</summary>
-    public void GuardarCarrera(string nombre, int mes, int dia, IReadOnlyList<string> claves)
+    public void GuardarCarrera(string nombre, int mes, int dia, IReadOnlyList<string> claves, int nivel = 3)
     {
+        if (nivel is < 1 or > 3) throw new DatosInvalidosException("El nivel va de 1 a 3.");
         if (string.IsNullOrWhiteSpace(nombre)) throw new DatosInvalidosException("La carrera necesita un nombre.");
         if (claves.Count == 0) throw new DatosInvalidosException("La carrera necesita al menos una etapa.");
         if (mes is < 1 or > 12 || dia < 1 || dia > DateTime.DaysInMonth(2027, mes))
@@ -102,7 +108,7 @@ public sealed class BaseDatos : IDisposable
 
         using var transaccion = _conexion.BeginTransaction();
         Ejecutar("DELETE FROM carreras WHERE nombre = $a", nombre);
-        Ejecutar("INSERT INTO carreras (nombre, fecha) VALUES ($a, $b)", nombre, $"{mes:00}-{dia:00}");
+        Ejecutar("INSERT INTO carreras (nombre, fecha, nivel) VALUES ($a, $b, $c)", nombre, $"{mes:00}-{dia:00}", nivel);
         for (int i = 0; i < claves.Count; i++)
             Ejecutar("INSERT INTO carrera_etapas (carrera_id, orden, etapa_id) VALUES (" +
                 "(SELECT id FROM carreras WHERE nombre = $a), $b, (SELECT id FROM etapas WHERE clave = $c))",
@@ -114,9 +120,10 @@ public sealed class BaseDatos : IDisposable
 
     /// <summary>Las carreras ordenadas por fecha.</summary>
     public IReadOnlyList<CarreraGuardada> Calendario() => Leer(
-        "SELECT nombre, fecha FROM carreras ORDER BY fecha, nombre",
-        f => (Nombre: f.GetString(0), Fecha: f.GetString(1)))
-        .Select(c => new CarreraGuardada(c.Nombre, int.Parse(c.Fecha[..2]), int.Parse(c.Fecha[3..]), EtapasDe(c.Nombre)))
+        "SELECT nombre, fecha, nivel FROM carreras ORDER BY fecha, nombre",
+        f => (Nombre: f.GetString(0), Fecha: f.GetString(1), Nivel: f.GetInt32(2)))
+        .Select(c => new CarreraGuardada(c.Nombre, int.Parse(c.Fecha[..2]), int.Parse(c.Fecha[3..]),
+            EtapasDe(c.Nombre), c.Nivel))
         .ToList();
 
     /// <summary>Las etapas con la clave que las identifica.</summary>
@@ -230,12 +237,12 @@ public sealed class BaseDatos : IDisposable
         // Carreras de partida: solo si no existen, para no pisar lo que cambies.
         var claves = ficheros.Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
         var hay = Carreras();
-        void Partida(string nombre, int mes, int dia, params string[] etapas)
+        void Partida(string nombre, int mes, int dia, int nivel, params string[] etapas)
         {
-            if (!hay.Contains(nombre) && etapas.All(claves.Contains)) GuardarCarrera(nombre, mes, dia, etapas);
+            if (!hay.Contains(nombre) && etapas.All(claves.Contains)) GuardarCarrera(nombre, mes, dia, etapas, nivel);
         }
-        Partida("Clásica de la montaña", 4, 18, "3-montana");
-        Partida("Vuelta de prueba", 6, 7, "1-llana", "2-media-montana", "3-montana");
+        Partida("Clásica de la montaña", 4, 18, 1, "3-montana");
+        Partida("Vuelta de prueba", 6, 7, 3, "1-llana", "2-media-montana", "3-montana");
         Ejecutar("UPDATE carreras SET fecha = '06-07' WHERE nombre = 'Vuelta de prueba' AND fecha = '01-01'");
     }
 
