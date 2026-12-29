@@ -245,3 +245,18 @@ Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
 - Energía en dos barras bajo cada corredor: etapa (amarilla) y ataques (roja), en lugar del porcentaje.
 - Movimientos del pelotón: que tiren unos pocos y el resto vaya a rueda; ahora se mueven como un rebaño.
 - Cronos individuales y por equipos.
+
+## 11. Versión 0.4
+
+Etiquetas `v0.3.x` por paso y `v0.4.0` al cerrar.
+
+- [x] **1. Base de datos ampliada:** 18 equipos ProTour y 22 Continental, plantillas sin límite, dos colores y diseño de maillot; corredores con nacionalidad, edad, potencial y aspecto. Datos generados (`Generador`).
+- [ ] **2. Niveles y convocatorias:** carreras de nivel 1, 2 y 3; elegir de 6 a 9 corredores por carrera.
+- [ ] **3. Gran pelotón:** fluidez con 180 corredores.
+- [ ] **4. Pelotón realista:** tiran pocos, trenes de equipo, el resto a rueda.
+- [ ] **5. Dos barras de energía:** etapa (amarilla) y ataques (roja).
+- [ ] **6. Avituallamiento:** agua y sales, geles, coches y reparto.
+- [ ] **7. Cronos** individuales y por equipos.
+- [ ] **8. Puntos UCI y clasificaciones** (montaña, puntos) y ajuste final.
+
+Los maillots y el aspecto se guardan, pero se dibujarán cuando lleguen los gráficos. A futuro: generar bases de fantasía desde el juego.

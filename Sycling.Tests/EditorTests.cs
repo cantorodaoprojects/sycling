@@ -26,20 +26,17 @@ public class EditorTests
     [Fact]
     public void Los_cambios_no_se_pisan_al_volver_a_arrancar() => ConBase(bd =>
     {
-        bd.GuardarEquipo("Atlántico", "Océano", "#000000");
+        bd.GuardarEquipo("Atlántico", bd.Equipos().Single(e => e.Nombre == "Atlántico") with { Nombre = "Océano" });
         bd.ImportarSiVacia(Carpeta);
         Assert.True(bd.Corredores().Any(c => c.Equipo == "Océano"));
         Assert.False(bd.Corredores().Any(c => c.Equipo == "Atlántico"));
     });
 
     [Fact]
-    public void Un_equipo_no_admite_un_septimo_corredor() => ConBase(bd =>
+    public void Las_plantillas_no_tienen_limite() => ConBase(bd =>
     {
         var uno = bd.Corredores()[0];
-        Assert.Throws<DatosInvalidosException>(() =>
-            bd.GuardarCiclista(null, uno.Equipo, uno.Ciclista with { Nombre = "El Septimo" }));
-        bd.BorrarCiclista(uno.Dorsal);
-        Assert.Equal(49, bd.GuardarCiclista(null, uno.Equipo, uno.Ciclista with { Nombre = "El Relevo" }));
+        Assert.Equal(531, bd.GuardarCiclista(null, uno.Equipo, uno.Ciclista with { Nombre = "Uno Mas" }));
     });
 
     [Fact]

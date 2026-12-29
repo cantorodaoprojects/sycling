@@ -4,8 +4,14 @@ using Sycling.Core;
 
 namespace Sycling.Datos;
 
-public sealed record Corredor(int Dorsal, string Equipo, Ciclista Ciclista, string Color);
-public sealed record Equipo(string Nombre, string Color, Ciclista[] Corredores);
+public enum CategoriaEquipo { ProTour, Continental }
+public enum Maillot { Liso, Franjas, Banda, Mitades, Cuadros, Lunares }
+
+public sealed record Corredor(int Dorsal, string Equipo, Ciclista Ciclista, string Color, CategoriaEquipo Categoria);
+public sealed record FichaEquipo(string Nombre, string Color, string Color2, Maillot Maillot,
+    CategoriaEquipo Categoria, string Pais);
+public sealed record Equipo(string Nombre, string Color, string Color2, Maillot Maillot,
+    CategoriaEquipo Categoria, string Pais, Ciclista[] Corredores);
 public sealed record Liga(Equipo[] Equipos);
 
 /// <summary>Una carrera del calendario, de uno o varios dias.</summary>
@@ -14,12 +20,14 @@ public sealed record CarreraGuardada(string Nombre, int Mes, int Dia, IReadOnlyL
 /// <summary>Equipos, ciclistas, etapas y carreras en un fichero SQLite.</summary>
 public sealed class BaseDatos : IDisposable
 {
-    private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
     private static readonly JsonSerializerOptions JsonEtapa = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private readonly SqliteConnection _conexion;
+    private readonly string _ruta;
+    private const int Version = 2;   // 2 = equipos con categoria y corredores ampliados
 
     public BaseDatos(string ruta)
     {
+        _ruta = ruta;
         _conexion = new SqliteConnection($"Data Source={ruta};Pooling=False");
         _conexion.Open();
         Ejecutar("PRAGMA foreign_keys = ON");
@@ -44,29 +52,36 @@ public sealed class BaseDatos : IDisposable
         // Bases creadas antes del calendario: se les anade la fecha (mes-dia).
         if (!Leer("SELECT name FROM pragma_table_info('carreras')", f => f.GetString(0)).Contains("fecha"))
             Ejecutar("ALTER TABLE carreras ADD COLUMN fecha TEXT NOT NULL DEFAULT '01-01'");
+        var columnas = Leer("SELECT name FROM pragma_table_info('equipos')", f => f.GetString(0));
+        foreach (var (columna, tipo) in new[]
+        {
+            ("color2", "TEXT NOT NULL DEFAULT '#ffffff'"), ("maillot", "INTEGER NOT NULL DEFAULT 0"),
+            ("categoria", "INTEGER NOT NULL DEFAULT 0"), ("pais", "TEXT NOT NULL DEFAULT 'ESP'"),
+        })
+            if (!columnas.Contains(columna)) Ejecutar($"ALTER TABLE equipos ADD COLUMN {columna} {tipo}");
     }
 
-    /// <summary>Sustituye todos los equipos y ciclistas por los del fichero.</summary>
-    public void ImportarEquipos(string json)
+    /// <summary>Sustituye todos los equipos y ciclistas.</summary>
+    public void ImportarEquipos(Liga liga)
     {
-        var liga = JsonSerializer.Deserialize<Liga>(json, Json)
-            ?? throw new DatosInvalidosException("No hay equipos.");
         using var transaccion = _conexion.BeginTransaction();
         Ejecutar("DELETE FROM equipos");
         int dorsal = 1;
-        foreach (var equipo in liga.Equipos)
+        foreach (var e in liga.Equipos)
         {
-            Ejecutar("INSERT INTO equipos (nombre, color) VALUES ($a, $b)", equipo.Nombre, equipo.Color);
-            foreach (var c in equipo.Corredores)
+            Ejecutar("INSERT INTO equipos (nombre, color, color2, maillot, categoria, pais) VALUES ($a, $b, $c, $d, $e, $f)",
+                e.Nombre, e.Color, e.Color2, (int)e.Maillot, (int)e.Categoria, e.Pais);
+            foreach (var c in e.Corredores)
             {
                 var ficha = JsonSerializer.Serialize(c);
                 Carga.Ciclista(ficha);   // rechaza datos fuera de rango
                 Ejecutar("INSERT INTO ciclistas (dorsal, equipo_id, nombre, ficha) " +
                     "VALUES ($a, (SELECT id FROM equipos WHERE nombre = $b), $c, $d)",
-                    dorsal++, equipo.Nombre, c.Nombre, ficha);
+                    dorsal++, e.Nombre, c.Nombre, ficha);
             }
         }
         transaccion.Commit();
+        Ejecutar($"PRAGMA user_version = {Version}");
     }
 
     /// <summary>Anade la etapa, o la actualiza si ya existe esa clave.</summary>
@@ -109,8 +124,10 @@ public sealed class BaseDatos : IDisposable
         "SELECT clave, ficha FROM etapas ORDER BY clave", f => (f.GetString(0), Carga.Etapa(f.GetString(1))));
 
     public IReadOnlyList<Corredor> Corredores() => Leer(
-        "SELECT c.dorsal, e.nombre, c.ficha, e.color FROM ciclistas c JOIN equipos e ON e.id = c.equipo_id ORDER BY c.dorsal",
-        f => new Corredor(f.GetInt32(0), f.GetString(1), Carga.Ciclista(f.GetString(2)), f.GetString(3)));
+        "SELECT c.dorsal, e.nombre, c.ficha, e.color, e.categoria FROM ciclistas c " +
+        "JOIN equipos e ON e.id = c.equipo_id ORDER BY c.dorsal",
+        f => new Corredor(f.GetInt32(0), f.GetString(1), Carga.Ciclista(f.GetString(2)), f.GetString(3),
+            (CategoriaEquipo)f.GetInt32(4)));
 
     public IReadOnlyList<Etapa> Etapas() => Leer(
         "SELECT ficha FROM etapas ORDER BY clave", f => Carga.Etapa(f.GetString(0)));
@@ -125,19 +142,23 @@ public sealed class BaseDatos : IDisposable
 
     // ---- Editor ----
 
-    public const int CorredoresPorEquipo = 6;
-
-    public IReadOnlyList<(string Nombre, string Color)> Equipos() => Leer(
-        "SELECT nombre, color FROM equipos ORDER BY nombre", f => (f.GetString(0), f.GetString(1)));
+    public IReadOnlyList<FichaEquipo> Equipos() => Leer(
+        "SELECT nombre, color, color2, maillot, categoria, pais FROM equipos ORDER BY categoria, nombre",
+        f => new FichaEquipo(f.GetString(0), f.GetString(1), f.GetString(2), (Maillot)f.GetInt32(3),
+            (CategoriaEquipo)f.GetInt32(4), f.GetString(5)));
 
     /// <summary>Crea un equipo (anterior = null) o cambia el que se llamaba asi.</summary>
-    public void GuardarEquipo(string? anterior, string nombre, string color)
+    public void GuardarEquipo(string? anterior, FichaEquipo e)
     {
-        nombre = nombre.Trim();
+        var nombre = e.Nombre.Trim();
         Exigir(nombre.Length > 0, "El equipo necesita un nombre.");
-        Exigir(nombre == anterior || Equipos().All(e => e.Nombre != nombre), "Ya hay un equipo con ese nombre.");
-        if (anterior is null) Ejecutar("INSERT INTO equipos (nombre, color) VALUES ($a, $b)", nombre, color);
-        else Ejecutar("UPDATE equipos SET nombre = $a, color = $b WHERE nombre = $c", nombre, color, anterior);
+        Exigir(nombre == anterior || Equipos().All(x => x.Nombre != nombre), "Ya hay un equipo con ese nombre.");
+        if (anterior is null)
+            Ejecutar("INSERT INTO equipos (nombre, color, color2, maillot, categoria, pais) VALUES ($a, $b, $c, $d, $e, $f)",
+                nombre, e.Color, e.Color2, (int)e.Maillot, (int)e.Categoria, e.Pais);
+        else
+            Ejecutar("UPDATE equipos SET nombre = $a, color = $b, color2 = $c, maillot = $d, categoria = $e, pais = $f " +
+                "WHERE nombre = $g", nombre, e.Color, e.Color2, (int)e.Maillot, (int)e.Categoria, e.Pais, anterior);
     }
 
     /// <summary>Borra el equipo y sus corredores.</summary>
@@ -153,8 +174,6 @@ public sealed class BaseDatos : IDisposable
         Exigir(Equipos().Any(e => e.Nombre == equipo), "Elige un equipo.");
         Exigir(corredores.All(c => c.Dorsal == dorsal || c.Ciclista.Nombre != ciclista.Nombre),
             "Ya hay un corredor con ese nombre.");
-        Exigir(corredores.Count(c => c.Equipo == equipo && c.Dorsal != dorsal) < CorredoresPorEquipo,
-            $"Un equipo admite {CorredoresPorEquipo} corredores.");
 
         int numero = dorsal ?? corredores.Select(c => c.Dorsal).DefaultIfEmpty(0).Max() + 1;
         Ejecutar("INSERT INTO ciclistas (dorsal, equipo_id, nombre, ficha) " +
@@ -177,10 +196,23 @@ public sealed class BaseDatos : IDisposable
         Ejecutar("DELETE FROM etapas WHERE clave = $a", clave);
     }
 
-    /// <summary>La primera vez llena la base con data/; despues manda la base.</summary>
+    /// <summary>
+    /// La primera vez llena la base; despues manda la base. Una base de una version
+    /// anterior cambia sus equipos por los nuevos, tras guardar una copia.
+    /// </summary>
     public void ImportarSiVacia(string carpeta)
     {
-        if (Equipos().Count == 0 && EtapasConClave().Count == 0) ImportarCarpeta(carpeta);
+        bool hayEquipos = Equipos().Count > 0;
+        if (!hayEquipos && EtapasConClave().Count == 0)
+        {
+            ImportarCarpeta(carpeta);
+            return;
+        }
+        if (Leer("PRAGMA user_version", f => f.GetInt32(0))[0] < Version)
+        {
+            if (hayEquipos) File.Copy(_ruta, _ruta + ".copia", overwrite: true);
+            ImportarEquipos(Generador.Liga());
+        }
     }
 
     private static void Exigir(bool condicion, string mensaje)
@@ -191,7 +223,7 @@ public sealed class BaseDatos : IDisposable
     /// <summary>Carga lo que hay en la carpeta data/.</summary>
     public void ImportarCarpeta(string carpeta)
     {
-        ImportarEquipos(File.ReadAllText(Path.Combine(carpeta, "equipos.json")));
+        ImportarEquipos(Generador.Liga());
         var ficheros = Directory.GetFiles(Path.Combine(carpeta, "etapas"), "?-*.json").Order().ToArray();
         foreach (var f in ficheros)
             ImportarEtapa(Path.GetFileNameWithoutExtension(f), File.ReadAllText(f));

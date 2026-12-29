@@ -118,15 +118,22 @@ public partial class Editor : Control
         var (lista, izquierda, ficha, derecha) = Pestana("Equipos");
         izquierda.AddChild(lista);
         var nombre = Campo(ficha, "Nombre", new LineEdit());
+        var categoria = Campo(ficha, "Categoría", new OptionButton());
+        foreach (var c in Enum.GetNames<CategoriaEquipo>()) categoria.AddItem(c);
+        var pais = Campo(ficha, "País", new OptionButton());
+        foreach (var p in Generador.Nacionalidades) pais.AddItem(p);
         var color = Campo(ficha, "Color", new ColorPickerButton { Color = Colors.Orange });
-        IReadOnlyList<(string Nombre, string Color)> equipos = [];
+        var color2 = Campo(ficha, "Segundo color", new ColorPickerButton { Color = Colors.White });
+        var maillot = Campo(ficha, "Maillot", new OptionButton());
+        foreach (var m in Enum.GetNames<Maillot>()) maillot.AddItem(m);
+        IReadOnlyList<FichaEquipo> equipos = [];
         string? actual = null;
 
         void Rellenar()
         {
             Hacer(bd => equipos = bd.Equipos(), _aviso.Text);
             lista.Clear();
-            foreach (var e in equipos) lista.AddItem(e.Nombre);
+            foreach (var e in equipos) lista.AddItem($"{e.Nombre}  ({e.Categoria})");
         }
         void Nuevo()
         {
@@ -137,7 +144,9 @@ public partial class Editor : Control
         lista.ItemSelected += i =>
         {
             var e = equipos[(int)i];
-            (actual, nombre.Text, color.Color) = (e.Nombre, e.Nombre, new Color(e.Color));
+            (actual, nombre.Text, color.Color, color2.Color) = (e.Nombre, e.Nombre, new Color(e.Color), new Color(e.Color2));
+            (categoria.Selected, maillot.Selected) = ((int)e.Categoria, (int)e.Maillot);
+            pais.Selected = Generador.Nacionalidades.ToList().IndexOf(e.Pais);
         };
 
         var botones = new HBoxContainer();
@@ -145,7 +154,10 @@ public partial class Editor : Control
         Boton(botones, "Nuevo", Nuevo);
         Boton(botones, "Guardar", () =>
         {
-            if (Hacer(bd => bd.GuardarEquipo(actual, nombre.Text, "#" + color.Color.ToHtml(false)), "Equipo guardado."))
+            var ficha = new FichaEquipo(nombre.Text, "#" + color.Color.ToHtml(false), "#" + color2.Color.ToHtml(false),
+                (Maillot)Math.Max(0, maillot.Selected), (CategoriaEquipo)Math.Max(0, categoria.Selected),
+                Generador.Nacionalidades[Math.Max(0, pais.Selected)]);
+            if (Hacer(bd => bd.GuardarEquipo(actual, ficha), "Equipo guardado."))
             { Rellenar(); Nuevo(); }
         });
         Confirmar(botones, "Borrar equipo y corredores", () =>
@@ -169,8 +181,15 @@ public partial class Editor : Control
         var peso = Numero(ficha, "Peso (kg)", 40, 120);
         var forma = Numero(ficha, "Forma (0-100)", 0, 100);
         var temperatura = Numero(ficha, "Temp. ideal (°C)", -10, 50);
-        ficha.AddChild(new Label());
-        ficha.AddChild(new Label());
+        var nacionalidad = Campo(ficha, "Nacionalidad", new OptionButton());
+        foreach (var p in Generador.Nacionalidades) nacionalidad.AddItem(p);
+        var edad = Numero(ficha, "Edad", 17, 45);
+        var potencial = Numero(ficha, "Potencial (1-10)", 1, 10);
+        var altura = Numero(ficha, "Altura (cm)", 150, 210);
+        var piel = Numero(ficha, "Piel (1-4)", 1, 4);
+        var pelo = Numero(ficha, "Pelo (1-3)", 1, 3);
+        var vello = Campo(ficha, "Vello facial", new OptionButton());
+        foreach (var v in Enum.GetNames<VelloFacial>()) vello.AddItem(v);
         var atributos = Atributos.Select(a => Numero(ficha, a, 0, 100)).ToArray();
 
         IReadOnlyList<Corredor> corredores = [];
@@ -182,6 +201,9 @@ public partial class Editor : Control
         {
             nombre.Text = c.Nombre;
             (peso.Value, forma.Value, temperatura.Value) = (c.PesoKg, c.Forma, c.TemperaturaIdeal);
+            (edad.Value, potencial.Value, altura.Value, piel.Value, pelo.Value) = (c.Edad, c.Potencial, c.AlturaCm, c.Piel, c.Pelo);
+            vello.Selected = (int)c.Vello;
+            nacionalidad.Selected = Generador.Nacionalidades.ToList().IndexOf(c.Nacionalidad);
             var a = c.Atributos;
             int[] valores = [a.Escalador, a.Rodador, a.Sprint, a.Energia, a.Resistencia, a.Habilidad, a.Recuperacion];
             for (int i = 0; i < valores.Length; i++) atributos[i].Value = valores[i];
@@ -236,6 +258,9 @@ public partial class Editor : Control
                 PesoKg = peso.Value,
                 Forma = (int)forma.Value,
                 TemperaturaIdeal = temperatura.Value,
+                Nacionalidad = Generador.Nacionalidades[Math.Max(0, nacionalidad.Selected)],
+                Edad = (int)edad.Value, Potencial = (int)potencial.Value, AlturaCm = (int)altura.Value,
+                Piel = (int)piel.Value, Pelo = (int)pelo.Value, Vello = (VelloFacial)Math.Max(0, vello.Selected),
                 Bicicleta = actual?.Ciclista.Bicicleta ?? Bici(),
                 Atributos = new Atributos
                 {

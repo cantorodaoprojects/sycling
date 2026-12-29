@@ -2,6 +2,7 @@ namespace Sycling.Core;
 
 public enum Postura { Sentado, Acoplado, DePie }
 public enum Rebufo { Ninguno, Rueda, Grupo }
+public enum VelloFacial { Ninguno, Barba, Bigote, Perilla }
 public enum TipoCarretera { Pequena = 1, Mediana = 2, Nacional = 3 }
 
 /// <summary>Atributos de 0 a 100.</summary>
@@ -21,6 +22,21 @@ public sealed record Ciclista
     public required string Nombre { get; init; }
     public required double PesoKg { get; init; }
     public required Atributos Atributos { get; init; }
+
+    public string Nacionalidad { get; init; } = "ESP";
+    public int Edad { get; init; } = 27;
+    /// <summary>Margen de mejora, de 1 a 10 (para la carrera profesional).</summary>
+    public int Potencial { get; init; } = 5;
+
+    // Aspecto, para cuando haya graficos.
+    public int AlturaCm { get; init; } = 178;
+    public int Piel { get; init; } = 1;              // 1 a 4
+    public int Pelo { get; init; } = 1;              // 1 a 3
+    public VelloFacial Vello { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Talla => AlturaCm < 174 ? 1 : AlturaCm < 183 ? 2 : 3;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int Complexion => PesoKg / (AlturaCm * AlturaCm / 10_000.0) < 21.5 ? 1 : 2;
     public required Bicicleta Bicicleta { get; init; }
     /// <summary>Estado de forma, 0-100. 50 es lo normal.</summary>
     public int Forma { get; init; } = 50;
