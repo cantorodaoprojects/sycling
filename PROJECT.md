@@ -251,7 +251,7 @@ Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
 Etiquetas `v0.3.x` por paso y `v0.4.0` al cerrar.
 
 - [x] **1. Base de datos ampliada:** 18 equipos ProTour y 22 Continental, plantillas sin límite, dos colores y diseño de maillot; corredores con nacionalidad, edad, potencial y aspecto. Datos generados (`Generador`).
-- [ ] **2. Niveles y convocatorias:** carreras de nivel 1, 2 y 3; elegir de 6 a 9 corredores por carrera.
+- [x] **2. Niveles y convocatorias:** nivel 1 (18 ProTour + 2 invitados, 9 por equipo), nivel 2 (8 + 8, 7) y nivel 3 (12 continentales, 6). Convocatoria una vez por carrera. Calendario con filtro por tipo.
 - [ ] **3. Gran pelotón:** fluidez con 180 corredores.
 - [ ] **4. Pelotón realista:** tiran pocos, trenes de equipo, el resto a rueda.
 - [ ] **5. Dos barras de energía:** etapa (amarilla) y ataques (roja).
@@ -260,3 +260,5 @@ Etiquetas `v0.3.x` por paso y `v0.4.0` al cerrar.
 - [ ] **8. Puntos UCI y clasificaciones** (montaña, puntos) y ajuste final.
 
 Los maillots y el aspecto se guardan, pero se dibujarán cuando lleguen los gráficos. A futuro: generar bases de fantasía desde el juego.
+
+Idea de futuro (gráficos): la animación del ciclista cambia con el esfuerzo y las pulsaciones (enseña los dientes, se mueve más sobre la bici...).

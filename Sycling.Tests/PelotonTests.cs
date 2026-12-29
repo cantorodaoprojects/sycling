@@ -13,7 +13,7 @@ public class PelotonTests
         using var bd = new BaseDatos(ruta);
         bd.ImportarCarpeta(Path.Combine(AppContext.BaseDirectory, "data"));
         return new Peloton(bd.Etapas()[etapa],
-            Convocatoria.Elegir(bd.Corredores(), 1, 1).Select(c => (c.Dorsal, c.Equipo, c.Ciclista)), 1);
+            Convocatoria.Carrera(bd.Corredores(), [1, 2, 3, 4, 5, 6], 3, 1).Select(c => (c.Dorsal, c.Equipo, c.Ciclista)), 1);
     }
 
     private static void Rodar(Peloton p, int segundos)

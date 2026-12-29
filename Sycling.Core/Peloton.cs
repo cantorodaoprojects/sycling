@@ -18,6 +18,7 @@ public sealed class Participante(int dorsal, string equipo, Ciclista ciclista, M
     public int Ancho { get; internal set; } = 1;   // cuantos caben en paralelo en su grupo
     internal double? RitmoVisto;                   // velocidad que cree que lleva quien tira
     internal double AtaqueS;                       // cuanto lleva viendo un ataque
+    internal int Orden;                            // sitio en su grupo al empezar el paso
     internal double AtacaHastaS;                   // mientras dure, va por libre
     public Papel Papel { get; internal set; } = Papel.Gregario;
 
@@ -173,7 +174,8 @@ public sealed class Peloton
             anterior = p;
         }
         for (int i = 0; i < grupos.Count; i++)
-            foreach (var p in grupos[i]) (p.Grupo, p.EnGrupo) = (i + 1, grupos[i].Count);
+            for (int j = 0; j < grupos[i].Count; j++)
+                (grupos[i][j].Grupo, grupos[i][j].EnGrupo, grupos[i][j].Orden) = (i + 1, grupos[i].Count, j);
         return grupos;
     }
 
@@ -222,10 +224,12 @@ public sealed class Peloton
     {
         double d = p.Estado.DistanciaM, hueco = double.MaxValue;
         int delante = 0;
-        foreach (var o in grupo)
+        // El grupo va ordenado de delante atras: basta mirar hacia delante hasta 30 m.
+        for (int i = p.Orden - 1; i >= 0; i--)
         {
-            double g = o.Estado.DistanciaM - d;
-            if (o == p || g is <= 0.3 or > 30) continue;
+            double g = grupo[i].Estado.DistanciaM - d;
+            if (g <= 0.3) continue;
+            if (g > 30) break;
             delante++;
             hueco = Math.Min(hueco, g);
         }
