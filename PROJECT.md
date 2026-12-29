@@ -252,8 +252,8 @@ Etiquetas `v0.3.x` por paso y `v0.4.0` al cerrar.
 
 - [x] **1. Base de datos ampliada:** 18 equipos ProTour y 22 Continental, plantillas sin límite, dos colores y diseño de maillot; corredores con nacionalidad, edad, potencial y aspecto. Datos generados (`Generador`).
 - [x] **2. Niveles y convocatorias:** nivel 1 (18 ProTour + 2 invitados, 9 por equipo), nivel 2 (8 + 8, 7) y nivel 3 (12 continentales, 6). Convocatoria una vez por carrera. Calendario con filtro por tipo.
-- [ ] **3. Gran pelotón:** fluidez con 180 corredores.
-- [ ] **4. Pelotón realista:** tiran pocos, trenes de equipo, el resto a rueda.
+- [x] **3. Gran pelotón:** fluidez con 180 corredores (unido al paso 4).
+- [x] **4. Pelotón realista:** tiran pocos, trenes de equipo, el resto a rueda.
 - [ ] **5. Dos barras de energía:** etapa (amarilla) y ataques (roja).
 - [ ] **6. Avituallamiento:** agua y sales, geles, coches y reparto.
 - [ ] **7. Cronos** individuales y por equipos.
