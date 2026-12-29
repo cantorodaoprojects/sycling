@@ -15,6 +15,7 @@ public sealed record CarreraGuardada(string Nombre, int Mes, int Dia, IReadOnlyL
 public sealed class BaseDatos : IDisposable
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+    private static readonly JsonSerializerOptions JsonEtapa = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private readonly SqliteConnection _conexion;
 
     public BaseDatos(string ruta)
@@ -121,6 +122,71 @@ public sealed class BaseDatos : IDisposable
         "SELECT e.ficha FROM carrera_etapas x JOIN etapas e ON e.id = x.etapa_id " +
         "JOIN carreras c ON c.id = x.carrera_id WHERE c.nombre = $a ORDER BY x.orden",
         f => Carga.Etapa(f.GetString(0)), carrera);
+
+    // ---- Editor ----
+
+    public const int CorredoresPorEquipo = 6;
+
+    public IReadOnlyList<(string Nombre, string Color)> Equipos() => Leer(
+        "SELECT nombre, color FROM equipos ORDER BY nombre", f => (f.GetString(0), f.GetString(1)));
+
+    /// <summary>Crea un equipo (anterior = null) o cambia el que se llamaba asi.</summary>
+    public void GuardarEquipo(string? anterior, string nombre, string color)
+    {
+        nombre = nombre.Trim();
+        Exigir(nombre.Length > 0, "El equipo necesita un nombre.");
+        Exigir(nombre == anterior || Equipos().All(e => e.Nombre != nombre), "Ya hay un equipo con ese nombre.");
+        if (anterior is null) Ejecutar("INSERT INTO equipos (nombre, color) VALUES ($a, $b)", nombre, color);
+        else Ejecutar("UPDATE equipos SET nombre = $a, color = $b WHERE nombre = $c", nombre, color, anterior);
+    }
+
+    /// <summary>Borra el equipo y sus corredores.</summary>
+    public void BorrarEquipo(string nombre) => Ejecutar("DELETE FROM equipos WHERE nombre = $a", nombre);
+
+    /// <summary>Crea un corredor (dorsal = null) o cambia el de ese dorsal.</summary>
+    public int GuardarCiclista(int? dorsal, string equipo, Ciclista ciclista)
+    {
+        var ficha = JsonSerializer.Serialize(ciclista);
+        Carga.Ciclista(ficha);   // rechaza datos fuera de rango
+        var corredores = Corredores();
+        Exigir(ciclista.Nombre.Trim().Length > 0, "El corredor necesita un nombre.");
+        Exigir(Equipos().Any(e => e.Nombre == equipo), "Elige un equipo.");
+        Exigir(corredores.All(c => c.Dorsal == dorsal || c.Ciclista.Nombre != ciclista.Nombre),
+            "Ya hay un corredor con ese nombre.");
+        Exigir(corredores.Count(c => c.Equipo == equipo && c.Dorsal != dorsal) < CorredoresPorEquipo,
+            $"Un equipo admite {CorredoresPorEquipo} corredores.");
+
+        int numero = dorsal ?? corredores.Select(c => c.Dorsal).DefaultIfEmpty(0).Max() + 1;
+        Ejecutar("INSERT INTO ciclistas (dorsal, equipo_id, nombre, ficha) " +
+            "VALUES ($a, (SELECT id FROM equipos WHERE nombre = $b), $c, $d) ON CONFLICT(dorsal) DO UPDATE SET " +
+            "equipo_id = excluded.equipo_id, nombre = excluded.nombre, ficha = excluded.ficha",
+            numero, equipo, ciclista.Nombre, ficha);
+        return numero;
+    }
+
+    public void BorrarCiclista(int dorsal) => Ejecutar("DELETE FROM ciclistas WHERE dorsal = $a", dorsal);
+
+    public void GuardarEtapa(string clave, Etapa etapa) => ImportarEtapa(clave, JsonSerializer.Serialize(etapa, JsonEtapa));
+
+    public void BorrarEtapa(string clave)
+    {
+        var carreras = Leer(
+            "SELECT DISTINCT c.nombre FROM carreras c JOIN carrera_etapas x ON x.carrera_id = c.id " +
+            "JOIN etapas e ON e.id = x.etapa_id WHERE e.clave = $a", f => f.GetString(0), clave);
+        Exigir(carreras.Count == 0, $"La etapa se usa en: {string.Join(", ", carreras)}. Borra antes la carrera.");
+        Ejecutar("DELETE FROM etapas WHERE clave = $a", clave);
+    }
+
+    /// <summary>La primera vez llena la base con data/; despues manda la base.</summary>
+    public void ImportarSiVacia(string carpeta)
+    {
+        if (Equipos().Count == 0 && EtapasConClave().Count == 0) ImportarCarpeta(carpeta);
+    }
+
+    private static void Exigir(bool condicion, string mensaje)
+    {
+        if (!condicion) throw new DatosInvalidosException(mensaje);
+    }
 
     /// <summary>Carga lo que hay en la carpeta data/.</summary>
     public void ImportarCarpeta(string carpeta)

@@ -76,12 +76,14 @@ public partial class Carretera : Control
         if (distancias.Count < 2) return;
         var eje = distancias.Select(Punto).ToArray();
 
-        var (ancho, asfalto) = tramo.Carretera switch
+        // El ancho depende del tipo de via y del zoom (exagerado para que quepan los puntos).
+        var (baseAncho, asfalto) = tramo.Carretera switch
         {
             TipoCarretera.Pequena => (120f, new Color(0.36f, 0.34f, 0.32f)),
             TipoCarretera.Mediana => (160f, new Color(0.27f, 0.27f, 0.29f)),
             _ => (200f, new Color(0.20f, 0.20f, 0.23f)),
         };
+        float ancho = baseAncho * _vista switch { 0 => 1.35f, 1 => 0.85f, _ => 0.42f };
 
         Vector2[] Paralela(float desplazado) =>
             distancias.Select((d, i) => eje[i] + Lado(d) * desplazado).ToArray();
@@ -93,8 +95,8 @@ public partial class Carretera : Control
         if (tramo.Carretera == TipoCarretera.Nacional)
         {
             var arcen = new Color(1, 1, 1, 0.5f);
-            DrawPolyline(Paralela(ancho / 2 - 18), arcen, 2);
-            DrawPolyline(Paralela(-ancho / 2 + 18), arcen, 2);
+            DrawPolyline(Paralela(ancho * 0.41f), arcen, 2);
+            DrawPolyline(Paralela(-ancho * 0.41f), arcen, 2);
         }
         // Linea central discontinua, anclada al suelo para que se vea avanzar.
         if (tramo.Carretera != TipoCarretera.Pequena)
@@ -139,9 +141,10 @@ public partial class Carretera : Control
             double d = _sel.Estado.DistanciaM + relativa;
             var centro = punto(d) + lado(d) * desvio;
             DrawLine(centro - avance(d) * 9, centro + avance(d) * 9, Colors.Black, 3);   // la bici
-            if (p == _sel) DrawCircle(centro, 10, Colors.Magenta);
-            else if (p.Equipo == yo.Equipo) DrawCircle(centro, 8, Colors.White);
-            DrawCircle(centro, 6, _color(p.Dorsal));
+            float radio = _vista switch { 0 => 8, 1 => 5.5f, _ => 3.5f };
+            if (p == _sel) DrawCircle(centro, radio + 4, Colors.Magenta);
+            else if (p.Equipo == yo.Equipo) DrawCircle(centro, radio + 2, Colors.White);
+            DrawCircle(centro, radio, _color(p.Dorsal));
             if (p.Equipo == yo.Equipo)
                 nombres.Add((centro + new Vector2(11, 5), p.Ciclista.Nombre.Split(' ')[^1]));
         }
@@ -154,78 +157,69 @@ public partial class Carretera : Control
     }
 
     /// <summary>
-    /// Rosa de los vientos con veleta: el gallo y la punta miran hacia donde viene
-    /// el viento. Debajo, cuanto se nota.
+    /// Arriba, la rosa (orientacion) y aparte la veleta: el gallo y la flecha miran hacia
+    /// donde viene el viento. Debajo, velocidad e intensidad.
     /// </summary>
     private void DibujarViento(Font fuente)
     {
-        var caja = new Rect2(Size.X - 136, 6, 130, Depurar ? 208 : 188);
+        var caja = new Rect2(Size.X - 116, 6, 110, Depurar ? 108 : 94);
         DrawStyleBox(new StyleBoxFlat
         {
-            BgColor = new Color(0.08f, 0.09f, 0.12f, 0.72f),
-            CornerRadiusTopLeft = 12, CornerRadiusTopRight = 12,
-            CornerRadiusBottomLeft = 12, CornerRadiusBottomRight = 12,
+            BgColor = new Color(0.08f, 0.09f, 0.12f, 0.7f),
+            CornerRadiusTopLeft = 8, CornerRadiusTopRight = 8,
+            CornerRadiusBottomLeft = 8, CornerRadiusBottomRight = 8,
         }, caja);
-        var centro = caja.Position + new Vector2(65, 82);
+        var o = caja.Position;
         var marfil = new Color(0.93f, 0.89f, 0.78f);
         var sombra = new Color(0.55f, 0.50f, 0.40f);
         Vector2 Hacia(double grados) => Vector2.Right.Rotated(Mathf.DegToRad((float)(grados - _rumbo)));
 
-        // Estrella de ocho puntas, cada una mitad clara y mitad oscura.
-        DrawArc(centro, 36, 0, Mathf.Tau, 64, new Color(marfil, 0.35f), 1, true);
+        // Rosa pequena.
+        var rosa = o + new Vector2(28, 30);
         foreach (int giro in new[] { 45, 135, 225, 315, 0, 90, 180, 270 })
         {
-            float largo = giro % 90 == 0 ? 42 : 26;
+            float largo = giro % 90 == 0 ? 15 : 9;
             var eje = Hacia(giro);
-            var lado = eje.Orthogonal() * 7;
-            DrawColoredPolygon([centro, centro + lado, centro + eje * largo], marfil);
-            DrawColoredPolygon([centro, centro + eje * largo, centro - lado], sombra);
+            var lado = eje.Orthogonal() * 3;
+            DrawColoredPolygon([rosa, rosa + lado, rosa + eje * largo], marfil);
+            DrawColoredPolygon([rosa, rosa + eje * largo, rosa - lado], sombra);
         }
-        DrawString(fuente, centro + Hacia(0) * 52 + new Vector2(-5, 5), "N", fontSize: 13, modulate: marfil);
+        DrawString(fuente, rosa + Hacia(0) * 21 + new Vector2(-4, 4), "N", fontSize: 10, modulate: marfil);
 
-        // La flecha de la veleta.
+        // Veleta aparte: mastil fijo, flecha que gira y gallo encima.
+        var eje2 = o + new Vector2(80, 36);
         var viene = Hacia(_viento!.Direccion);
         var hierro = new Color(0.45f, 0.82f, 1f);
-        var punta = centro + viene * 50;
-        DrawLine(centro - viene * 46, punta, hierro, 3, true);
-        DrawColoredPolygon([punta + viene * 8, punta + viene.Orthogonal() * 7 - viene * 4, punta - viene.Orthogonal() * 7 - viene * 4], hierro);
-        var cola = centro - viene * 46;
-        DrawLine(cola, cola - viene * 6 + viene.Orthogonal() * 8, hierro, 3, true);
-        DrawLine(cola, cola - viene * 6 - viene.Orthogonal() * 8, hierro, 3, true);
+        DrawLine(eje2 + new Vector2(0, -12), eje2 + new Vector2(0, 16), sombra, 2);
+        var punta = eje2 + viene * 17;
+        DrawLine(eje2 - viene * 17, punta, hierro, 2, true);
+        DrawColoredPolygon([punta + viene * 5, punta + viene.Orthogonal() * 4 - viene * 2, punta - viene.Orthogonal() * 4 - viene * 2], hierro);
+        DrawLine(eje2 - viene * 17, eje2 - viene * 21 + viene.Orthogonal() * 5, hierro, 2, true);
+        DrawLine(eje2 - viene * 17, eje2 - viene * 21 - viene.Orthogonal() * 5, hierro, 2, true);
 
-        // El gallo, de pie sobre el eje, mirando hacia donde viene.
         float mira = viene.X >= 0 ? 1 : -1;
-        Vector2 G(float x, float y) => centro + new Vector2(x * mira, y) * 1.5f;
-        var negro = new Color(0.08f, 0.08f, 0.08f);
-        DrawLine(G(0, 0), G(0, -10), negro, 2);
-        Vector2[] cuerpo = [G(-7, -12), G(-16, -26), G(-11, -26), G(-13, -31), G(-5, -24), G(-2, -18),
+        Vector2 G(float x, float y) => eje2 + new Vector2(x * mira * 0.75f, y * 0.75f - 6);
+        Vector2[] gallo = [G(-7, -12), G(-16, -26), G(-11, -26), G(-13, -31), G(-5, -24), G(-2, -18),
             G(4, -19), G(6, -27), G(11, -27), G(10, -18), G(5, -10), G(-2, -9)];
-        DrawPolyline([.. cuerpo, cuerpo[0]], new Color(1f, 0.85f, 0.35f), 4, true);   // borde dorado
-        DrawColoredPolygon(cuerpo, negro);
+        DrawPolyline([.. gallo, gallo[0]], new Color(1f, 0.85f, 0.35f), 2, true);
+        DrawColoredPolygon(gallo, new Color(0.08f, 0.08f, 0.08f));
         DrawColoredPolygon([G(6, -27), G(7, -32), G(9, -29), G(11, -32), G(11, -27)], new Color(0.9f, 0.15f, 0.1f));
-        DrawColoredPolygon([G(11, -25), G(16, -23), G(10, -21)], new Color(1f, 0.75f, 0.2f));
 
-        // Intensidad: una, dos o tres rachas.
+        // Intensidad: una, dos o tres rachas, y la velocidad medida.
         int fuerza = _viento.Velocidad < 8 ? 0 : _viento.Velocidad < 18 ? 1 : 2;
         var tono = fuerza switch { 0 => new Color(0.6f, 0.85f, 0.6f), 1 => new Color(1f, 0.8f, 0.3f), _ => new Color(1f, 0.45f, 0.3f) };
-        var origen = caja.Position + new Vector2(14, 148);
         for (int linea = 0; linea <= fuerza; linea++)
         {
-            var racha = new Vector2[13];
+            var racha = new Vector2[9];
             for (int i = 0; i < racha.Length; i++)
-                racha[i] = origen + new Vector2(i * 3, linea * 8 + MathF.Sin(i * 0.9f) * (1 + fuerza));
-            DrawPolyline(racha, tono, 2, true);
+                racha[i] = o + new Vector2(10 + i * 2.5f, 68 - fuerza * 2.5f + linea * 5 + MathF.Sin(i * 1.2f) * 1.5f);
+            DrawPolyline(racha, tono, 1.5f, true);
         }
-        string nombre = fuerza switch { 0 => "Calma", 1 => "Viento", _ => "Fuerte" };
-        DrawString(fuente, caja.Position + new Vector2(60, 162), nombre, fontSize: 13, modulate: tono);
+        DrawString(fuente, o + new Vector2(38, 72), $"{_viento.Velocidad:F0} km/h", fontSize: 12, modulate: tono);
         double cara = _viento.DeCara(_rumbo), lateral = _viento.Lateral(_rumbo);
         string tipo = lateral > Math.Abs(cara) ? "de costado" : cara > 0 ? "en contra" : "a favor";
-        DrawString(fuente, caja.Position + new Vector2(14, 182), tipo, fontSize: 12);
-
+        DrawString(fuente, o + new Vector2(10, 88), tipo, fontSize: 11);
         if (Depurar)
-        {
-            double ahorro = (1 - Peloton.Abrigo(1, 15, lateral)) * 100;
-            DrawString(fuente, caja.Position + new Vector2(14, 200), $"{_viento.Velocidad:F0} km/h · ahorra {ahorro:F0} %", fontSize: 11);
-        }
+            DrawString(fuente, o + new Vector2(10, 102), $"ahorra {(1 - Peloton.Abrigo(1, 15, lateral)) * 100:F0} %", fontSize: 11);
     }
 }

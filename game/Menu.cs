@@ -29,7 +29,7 @@ public partial class Menu : Control
         try
         {
             using var bd = Base();
-            bd.ImportarCarpeta(Datos);   // hasta que haya editor, mandan los ficheros de data/
+            bd.ImportarSiVacia(Datos);
             _corredores = bd.Corredores();
         }
         catch (Exception ex)
@@ -170,7 +170,7 @@ public partial class Menu : Control
         dificultad.Selected = 1;
         c.AddChild(dificultad);
 
-        Boton(c, "Empezar", () =>
+        Boton(c, "Empezar", _corredores.Count == 0 ? null : () =>
             Correr(carrera.Etapas, Plantilla()[corredor.Selected].Dorsal, (Dificultad)dificultad.Selected));
         Boton(c, "Borrar carrera", () =>
         {
@@ -178,6 +178,22 @@ public partial class Menu : Control
             Calendario();
         });
         Boton(c, "Volver", Calendario);
+    }
+
+    private void AbrirEditor()
+    {
+        _pantalla?.QueueFree();
+        _pantalla = new Editor
+        {
+            Base = Base,
+            Datos = Datos,
+            Salir = () =>
+            {
+                using (var bd = Base()) _corredores = bd.Corredores();
+                Opciones();
+            },
+        };
+        AddChild(_pantalla);
     }
 
     private void Correr(IReadOnlyList<Etapa> etapas, int dorsal, Dificultad dificultad)
@@ -203,7 +219,7 @@ public partial class Menu : Control
         c.AddChild(musica);
         c.AddChild(Texto("Pon un fichero .ogg en data/musica para oírlo.", 14));
 
-        Boton(c, "Gestionar base de datos (versión 0.3)", null);
+        Boton(c, "Gestionar base de datos", _error == "" ? AbrirEditor : null);
         Boton(c, "Volver", Principal);
     }
 

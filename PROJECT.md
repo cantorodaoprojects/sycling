@@ -233,7 +233,7 @@ Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
 - [x] **1. Pantalla despejada:** datos arriba reducidos, tus datos en el lateral y un solo perfil con "lo que viene" superpuesto.
 - [x] **2. Panel del equipo:** órdenes a los seis (manual o automático, postura, marcha e intensidad) y dibujo de platos, cadena y piñones. Las teclas actúan sobre el seleccionado.
 - [x] **3. Carretera:** tipos de vía, curvas visibles y rosa de los vientos.
-- [ ] **4. Editor:** equipos, ciclistas y etapas. La base de datos pasa a mandar sobre los ficheros de `data`.
+- [x] **4. Editor:** equipos, ciclistas y etapas. La base de datos pasa a mandar sobre los ficheros de `data`.
 - [x] **5. Carreras y calendario:** carreras de uno o varios días con fecha; crear y borrar. Rosa de los vientos con veleta e iconos; motivación sin porcentajes (F3 los muestra).
 
 ### Ideas de futuro (carrera profesional)
@@ -243,3 +243,5 @@ Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
 - Carreras de un día, de varios días y las tres grandes.
 - Clasificaciones de la montaña y por puntos en las etapas.
 - Energía en dos barras bajo cada corredor: etapa (amarilla) y ataques (roja), en lugar del porcentaje.
+- Movimientos del pelotón: que tiren unos pocos y el resto vaya a rueda; ahora se mueven como un rebaño.
+- Cronos individuales y por equipos.
