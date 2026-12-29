@@ -147,7 +147,7 @@ public partial class Menu : Control
         c.AddChild(Texto("Tu equipo y tu corredor", 20));
         var equipo = new OptionButton();
         var corredor = new OptionButton();
-        equipos.ForEach(e => equipo.AddItem(e));
+        equipos.ForEach(e => equipo.AddItem($"{e}  ({_corredores.First(x => x.Equipo == e).Categoria})"));
         c.AddChild(equipo);
         c.AddChild(corredor);
 
@@ -158,7 +158,7 @@ public partial class Menu : Control
             foreach (var x in Plantilla())
             {
                 var a = x.Ciclista.Atributos;
-                corredor.AddItem($"{x.Dorsal}  {x.Ciclista.Nombre}  (esc {a.Escalador}, rod {a.Rodador}, spr {a.Sprint})");
+                corredor.AddItem($"{x.Ciclista.Nombre}  {x.Ciclista.Nacionalidad}, {x.Ciclista.Edad} años  (esc {a.Escalador}, rod {a.Rodador}, spr {a.Sprint})");
             }
         }
         equipo.ItemSelected += _ => Rellenar();
@@ -199,7 +199,7 @@ public partial class Menu : Control
     private void Correr(IReadOnlyList<Etapa> etapas, int dorsal, Dificultad dificultad)
     {
         _pantalla?.QueueFree();
-        _pantalla = new Principal { Etapas = etapas, Corredores = _corredores, Dorsal = dorsal, Dificultad = dificultad, Salir = Principal };
+        _pantalla = new Principal { Etapas = etapas, Corredores = Convocatoria.Elegir(_corredores, dorsal, System.Environment.TickCount), Dorsal = dorsal, Dificultad = dificultad, Salir = Principal };
         AddChild(_pantalla);
     }
 

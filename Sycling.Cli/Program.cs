@@ -8,17 +8,22 @@ try
     {
         Directory.CreateDirectory("datos");
         using var bd = new BaseDatos("datos/sycling.db");
-        bd.ImportarCarpeta("data");
-        foreach (var equipo in bd.Corredores().GroupBy(c => c.Equipo))
+        bd.ImportarSiVacia("data");
+        // "bd" resume los equipos; "bd Atlantico" lista su plantilla.
+        var todos = bd.Corredores();
+        foreach (var e in bd.Equipos().Where(e => args.Length < 2 || e.Nombre.Contains(args[1], StringComparison.OrdinalIgnoreCase)))
         {
-            Console.WriteLine($"\n{equipo.Key}");
-            Console.WriteLine("  Dor  Nombre                  Esc Rod Spr Ene Res Hab Rec  Peso");
-            foreach (var (dorsal, _, c, _) in equipo)
+            var suyos = todos.Where(c => c.Equipo == e.Nombre).ToList();
+            Console.WriteLine($"{e.Categoria,-11} {e.Pais}  {e.Nombre,-24} {suyos.Count,3} corredores, maillot {e.Maillot}");
+            if (args.Length < 2) continue;
+            Console.WriteLine("  Dor  Nombre                   Pais Edad Pot Esc Rod Spr Ene Res Hab Rec  Peso  Altura");
+            foreach (var (dorsal, _, c, _, _) in suyos)
             {
                 var a = c.Atributos;
-                Console.WriteLine($"  {dorsal,3}  {c.Nombre,-22} {a.Escalador,4}{a.Rodador,4}{a.Sprint,4}{a.Energia,4}{a.Resistencia,4}{a.Habilidad,4}{a.Recuperacion,4} {c.PesoKg,5}");
+                Console.WriteLine($"  {dorsal,3}  {c.Nombre,-24} {c.Nacionalidad}  {c.Edad,3} {c.Potencial,3}{a.Escalador,4}{a.Rodador,4}{a.Sprint,4}{a.Energia,4}{a.Resistencia,4}{a.Habilidad,4}{a.Recuperacion,4} {c.PesoKg,5} {c.AlturaCm,6}");
             }
         }
+        Console.WriteLine($"Total: {todos.Count} corredores");
         foreach (var carrera in bd.Carreras())
             Console.WriteLine($"\n{carrera}: {string.Join(" | ", bd.EtapasDe(carrera).Select(e => e.Nombre))}");
         return 0;

@@ -59,6 +59,10 @@ public static class Carga
         var a = c.Atributos;
         int[] valores = [a.Escalador, a.Rodador, a.Sprint, a.Energia, a.Resistencia, a.Habilidad, a.Recuperacion];
         Exigir(valores.All(v => v is >= 0 and <= 100), "Los atributos van de 0 a 100.");
+        Exigir(c.Edad is >= 17 and <= 45, "La edad va de 17 a 45 años.");
+        Exigir(c.Potencial is >= 1 and <= 10, "El potencial va de 1 a 10.");
+        Exigir(c.AlturaCm is >= 150 and <= 210, "La altura va de 150 a 210 cm.");
+        Exigir(c.Piel is >= 1 and <= 4 && c.Pelo is >= 1 and <= 3 && Enum.IsDefined(c.Vello), "Aspecto no valido.");
         Exigir(c.Forma is >= 0 and <= 100, "La forma va de 0 a 100.");
         Exigir(c.TemperaturaIdeal is >= -10 and <= 50, "Temperatura ideal: de -10 a 50 grados.");
         Exigir(c.PesoKg is >= 40 and <= 120, "Peso del ciclista: de 40 a 120 kg.");

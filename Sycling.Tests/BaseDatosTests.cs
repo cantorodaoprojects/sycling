@@ -21,19 +21,19 @@ public class BaseDatosTests
     }
 
     [Fact]
-    public void Importa_8_equipos_de_6_corredores() => ConBase(bd =>
+    public void Importa_18_equipos_ProTour_y_22_continentales() => ConBase(bd =>
     {
-        var corredores = bd.Corredores();
-        Assert.Equal(48, corredores.Count);
-        Assert.Equal(8, corredores.GroupBy(c => c.Equipo).Count());
-        Assert.True(corredores.GroupBy(c => c.Equipo).All(e => e.Count() == 6));
+        var equipos = bd.Equipos();
+        Assert.Equal(18, equipos.Count(e => e.Categoria == CategoriaEquipo.ProTour));
+        Assert.Equal(22, equipos.Count(e => e.Categoria == CategoriaEquipo.Continental));
+        Assert.Equal(530, bd.Corredores().Count);
     });
 
     [Fact]
     public void Importar_dos_veces_no_duplica() => ConBase(bd =>
     {
         bd.ImportarCarpeta(Path.Combine(AppContext.BaseDirectory, "data"));
-        Assert.Equal(48, bd.Corredores().Count);
+        Assert.Equal(530, bd.Corredores().Count);
         Assert.Equal(3, bd.Etapas().Count);
         Assert.Equal(2, bd.Carreras().Count);
     });
