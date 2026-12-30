@@ -1,5 +1,7 @@
 namespace Sycling.Core;
 
+public enum TipoEtapa { EnLinea, CronoIndividual, CronoEquipos }
+
 public sealed record Etapa
 {
     public required string Nombre { get; init; }
@@ -8,6 +10,7 @@ public sealed record Etapa
     public double Temperatura { get; init; } = 20;   // grados
     public string Region { get; init; } = "";
     public int Mes { get; init; } = 6;
+    public TipoEtapa Tipo { get; init; }
 
     public IReadOnlyList<Tramo> Tramos()
     {

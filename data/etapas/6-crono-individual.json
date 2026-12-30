@@ -1,0 +1,16 @@
+{
+  "nombre": "Etapa 6: crono individual (18 km)",
+  "tipo": "CronoIndividual",
+  "temperatura": 24, "region": "León", "mes": 7,
+  "viento": { "velocidad": 18, "direccion": 270 },
+  "puntos": [
+    { "x": 0, "y": 0, "altitud": 800, "carretera": 3 },
+    { "x": 4000, "y": 0, "altitud": 800, "carretera": 3 },
+    { "x": 5414, "y": 1414, "altitud": 816, "carretera": 2 },
+    { "x": 5414, "y": 3414, "altitud": 886, "carretera": 2 },
+    { "x": 4707, "y": 4121, "altitud": 846, "carretera": 3 },
+    { "x": 1707, "y": 4121, "altitud": 846, "carretera": 2 },
+    { "x": 1023, "y": 2242, "altitud": 830, "carretera": 3 },
+    { "x": 4782, "y": 874, "altitud": 830, "carretera": 3 }
+  ]
+}

@@ -3,5 +3,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <!-- La simulacion va optimizada tambien al probar: con 180 corredores se nota. -->
+    <Optimize>true</Optimize>
   </PropertyGroup>
 </Project>

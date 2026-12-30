@@ -16,14 +16,15 @@ public sealed class Carrera
     public int Disputadas => _etapas.Count;
 
     /// <summary>Guarda (o sustituye, si se repite) el resultado de una etapa.</summary>
-    public void Registrar(int etapa, IEnumerable<Llegada> llegadas)
+    public void Registrar(int etapa, IEnumerable<Llegada> llegadas, bool agrupar = true)
     {
         var orden = llegadas.OrderBy(l => l.TiempoS).ToList();
         double anterior = double.MinValue, oficial = 0;
         for (int i = 0; i < orden.Count; i++)
         {
             double real = orden[i].TiempoS;
-            if (real - anterior > MismoTiempoS) oficial = real;
+            // Contra el reloj cada uno marca su tiempo.
+            if (!agrupar || real - anterior > MismoTiempoS) oficial = real;
             anterior = real;
             orden[i] = orden[i] with { TiempoS = oficial };
         }

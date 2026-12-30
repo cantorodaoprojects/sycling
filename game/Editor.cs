@@ -294,6 +294,8 @@ public partial class Editor : Control
         var (lista, izquierda, ficha, derecha) = Pestana("Etapas");
         izquierda.AddChild(lista);
         var nombre = Campo(ficha, "Nombre", new LineEdit());
+        var tipo = Campo(ficha, "Tipo", new OptionButton());
+        foreach (var t in new[] { "En línea", "Crono individual", "Crono por equipos" }) tipo.AddItem(t);
         var region = Campo(ficha, "Región", new LineEdit());
         var mes = Numero(ficha, "Mes", 1, 12);
         var temperatura = Numero(ficha, "Temperatura (°C)", -10, 50);
@@ -318,6 +320,7 @@ public partial class Editor : Control
             actual = null;
             lista.DeselectAll();
             (nombre.Text, region.Text) = ("", "");
+            tipo.Selected = 0;
             (mes.Value, temperatura.Value, viento.Value, direccion.Value, altitud.Value) = (6, 20, 10, 0, 500);
             segmentos.Text = "10; 0; 90; 3\n5; 6; 45; 2\n5; -5; 90; 2";
         }
@@ -326,6 +329,7 @@ public partial class Editor : Control
             var (clave, e) = etapas[(int)i];
             actual = clave;
             (nombre.Text, region.Text) = (e.Nombre, e.Region);
+            tipo.Selected = (int)e.Tipo;
             (mes.Value, temperatura.Value) = (e.Mes, e.Temperatura);
             (viento.Value, direccion.Value, altitud.Value) = (e.Viento.Velocidad, e.Viento.Direccion, e.Puntos[0].Altitud);
             segmentos.Text = Segmentos.DeEtapa(e);
@@ -341,7 +345,7 @@ public partial class Editor : Control
                 if (nombre.Text.Trim() == "") throw new DatosInvalidosException("La etapa necesita un nombre.");
                 bd.GuardarEtapa(actual ?? $"propia-{DateTime.Now:yyyyMMdd-HHmmss}", new Etapa
                 {
-                    Nombre = nombre.Text.Trim(), Region = region.Text, Mes = (int)mes.Value, Temperatura = temperatura.Value,
+                    Nombre = nombre.Text.Trim(), Tipo = (TipoEtapa)Math.Max(0, tipo.Selected), Region = region.Text, Mes = (int)mes.Value, Temperatura = temperatura.Value,
                     Viento = new Viento { Velocidad = viento.Value, Direccion = direccion.Value },
                     Puntos = Segmentos.APuntos(segmentos.Text, altitud.Value),
                 });

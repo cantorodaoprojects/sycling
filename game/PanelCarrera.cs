@@ -5,6 +5,23 @@ using Sycling.Core;
 /// <summary>Columna lateral, arriba: los grupos en carretera.</summary>
 public partial class PanelCarrera : RichTextLabel
 {
+    /// <summary>En las cronos, en vez de grupos se ven los puntos de control.</summary>
+    public void MostrarCrono(Crono crono, TipoEtapa tipo)
+    {
+        var t = new StringBuilder("[font_size=13][b]");
+        t.Append(tipo == TipoEtapa.CronoEquipos ? "Crono por equipos" : "Crono individual").Append("[/b][/font_size]\n");
+        for (int i = 0; i < crono.Marcas.Length; i++)
+        {
+            string nombre = i == crono.Marcas.Length - 1 ? "Meta" : $"Control {i + 1}";
+            var p = crono.Parcial(i);
+            string dato = p is not { } x ? "-"
+                : x.Diferencia <= 0 ? $"[color=#60e070]mejor tiempo[/color]"
+                : $"{x.Puesto}º  [color=#ff7060]+{Tiempo(x.Diferencia)}[/color]";
+            t.Append($"{nombre} (km {crono.Marcas[i] / 1000:F1}): {dato}\n");
+        }
+        Text = t.ToString();
+    }
+
     public void Mostrar(Peloton peloton, Func<int, Color> color)
     {
         var yo = peloton.Jugador;

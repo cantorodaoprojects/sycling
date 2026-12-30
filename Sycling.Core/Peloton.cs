@@ -43,6 +43,9 @@ public sealed partial class Peloton
     private const double CorteM = 25;     // hueco a partir del cual es otro grupo
 
     private readonly List<Participante> _todos = [];
+
+    /// <summary>Contra el reloj: sin ataques ni avituallamiento, a ritmo fijo y con bici de crono.</summary>
+    public bool Contrarreloj { get; init; }
     private readonly IA _ia;
     private double _proximaDecisionS = 10;
     public int Ataques { get; private set; }        // ataques de los rivales
@@ -108,7 +111,7 @@ public sealed partial class Peloton
     {
         var grupos = Agrupar();
         bool decidir = TiempoS >= _proximaDecisionS;
-        if (decidir)
+        if (decidir && !Contrarreloj)
         {
             _proximaDecisionS += 10;
             AvituallarRivales();
@@ -119,16 +122,20 @@ public sealed partial class Peloton
             var equiposDelante = grupos.Where(g => g[0].Grupo < grupo[0].Grupo)
                 .SelectMany(g => g).Select(p => p.Equipo).ToHashSet();
             // Los que pueden tirar: ni tus corredores con ordenes ni los que van atacando.
-            var libres = grupo.Where(p => p != Jugador && !p.Manual && p.Colocacion is null
+            var libres = Contrarreloj
+                // Todo el equipo releva, menos quien lleves tu a mano.
+                ? grupo.Where(p => !p.Manual && IA.Reserva(p) > 0.1).OrderBy(p => p.Dorsal).ToList()
+                : grupo.Where(p => p != Jugador && !p.Manual && p.Colocacion is null
                 && p.AtacaHastaS <= TiempoS && p.Viaje == Viaje.Ninguno && p.Orden == OrdenEquipo.Libre).ToList();
-            var fila = Tactica.Relevos(grupo, libres, equiposDelante,
-                LongitudM - grupo[0].Estado.DistanciaM, _ia.Dificultad, TiempoS);
+            var fila = Contrarreloj ? Rotar(libres)
+                : Tactica.Relevos(grupo, libres, equiposDelante,
+                    LongitudM - grupo[0].Estado.DistanciaM, _ia.Dificultad, TiempoS);
             // Tus corredores mandados a tirar se ponen los primeros.
-            fila.InsertRange(0, grupo.Where(p => p.Orden == OrdenEquipo.Tirar && !p.Manual
+            if (!Contrarreloj) fila.InsertRange(0, grupo.Where(p => p.Orden == OrdenEquipo.Tirar && !p.Manual
                 && p.Viaje == Viaje.Ninguno && p != Jugador));
             var tirador = fila.Count > 0 ? fila[0] : grupo[0];
             double faltan = LongitudM - grupo[0].Estado.DistanciaM;
-            if (decidir && _ia.Atacante(grupo, Jugador, faltan) is { } nuevo)
+            if (decidir && !Contrarreloj && _ia.Atacante(grupo, Jugador, faltan) is { } nuevo)
             {
                 nuevo.AtacaHastaS = TiempoS + _ia.DuracionAtaque();
                 Ataques++;
@@ -151,7 +158,7 @@ public sealed partial class Peloton
 
             foreach (var p in grupo)
             {
-                bool esprinta = p != Jugador
+                bool esprinta = !Contrarreloj && p != Jugador
                     && LongitudM - p.Estado.DistanciaM < _ia.SprintM && IA.Reserva(p) > 0.1;
                 var suyos = p == Jugador ? jugador : p.Mando?.Controles;
                 var postura = suyos?.Postura ?? Postura.Sentado;
@@ -159,7 +166,7 @@ public sealed partial class Peloton
                     continue;
                 if (p.Orden == OrdenEquipo.Proteger && p != Jugador && p.Grupo < Jugador.Grupo)
                     Seguir(p, Jugador, grupo, -2, postura, dt, 2.5);   // espera a tu corredor
-                else if (suyos is not null && (p.Manual || p == Jugador && grupo.Count == 1))
+                else if (suyos is not null && (p.Manual || p == Jugador && grupo.Count == 1 && !Contrarreloj))
                     Mover(p, suyos, new Ayuda(FactorAire(p, grupo)), dt);
                 else if (esprinta && p.Orden != OrdenEquipo.Proteger)
                     Lanzarse(p, grupo, 10, dt);
@@ -184,6 +191,23 @@ public sealed partial class Peloton
         TiempoS += dt;
         foreach (var p in _todos.Where(p => p.LlegadaS is null && p.Motor.Terminada))
             p.LlegadaS = TiempoS;
+    }
+
+    private List<Participante> Rotar(List<Participante> fila)
+    {
+        if (fila.Count < 2) return fila;
+        int primero = (int)(TiempoS / 30) % fila.Count;
+        return fila.Skip(primero).Concat(fila.Take(primero)).ToList();
+    }
+
+    /// <summary>Parte de la potencia umbral a la que rueda un rival contra el reloj.</summary>
+    private double RitmoCrono(Participante p)
+    {
+        double pendiente = p.Motor.TramoActual.PendientePct;
+        double ritmo = pendiente > 3 ? 1.02 : pendiente < -3 ? 0.7 : 0.95;
+        if (LongitudM - p.Estado.DistanciaM < 3000) ritmo += 0.1;
+        // En facil se reparten peor las fuerzas.
+        return ritmo * _ia.Dificultad switch { Dificultad.Facil => 0.93, Dificultad.Normal => 0.98, _ => 1.0 };
     }
 
     private List<List<Participante>> Agrupar()
@@ -229,7 +253,7 @@ public sealed partial class Peloton
         return 1 - ahorro * cerca * lateral;
     }
 
-    private static double FactorAire(Participante p, List<Participante> grupo)
+    private double FactorAire(Participante p, List<Participante> grupo)
     {
         double d = p.Estado.DistanciaM, hueco = double.MaxValue;
         int delante = 0;
@@ -242,7 +266,8 @@ public sealed partial class Peloton
             delante++;
             hueco = Math.Min(hueco, g);
         }
-        return Abrigo(hueco, delante, p.Motor.VientoLateralMs);
+        double bici = Contrarreloj ? 0.85 : 1;   // bici de crono, mas aerodinamica
+        return bici * Abrigo(hueco, delante, p.Motor.VientoLateralMs);
     }
 
     /// <summary>
@@ -296,7 +321,7 @@ public sealed partial class Peloton
     }
 
     /// <summary>Ataque o sprint: va por libre, a tantas veces su potencia umbral.</summary>
-    private static void Lanzarse(Participante p, List<Participante> grupo, double veces, double dt)
+    private void Lanzarse(Participante p, List<Participante> grupo, double veces, double dt)
     {
         var t = p.Motor.TramoActual;
         double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Motor.EnergiaRestante);
@@ -310,6 +335,7 @@ public sealed partial class Peloton
         double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Motor.EnergiaRestante);
         double parte = (t.PendientePct > 3 ? 0.97 : 0.72) * caza;
         if (LongitudM - p.Estado.DistanciaM < 3000) parte *= 1.2;   // final lanzado
+        if (Contrarreloj) parte = RitmoCrono(p);
         // Si aun no va delante, aprieta un poco para pasar al frente.
         if (grupo.Max(o => o.Estado.DistanciaM) - p.Estado.DistanciaM > 3) parte *= 1.2;
         var k = Automaticos(p, Postura.Sentado);

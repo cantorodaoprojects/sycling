@@ -25,6 +25,7 @@ public partial class Principal : Control
     public required Action Salir { get; init; }
 
     private readonly Carrera _historial = new();
+    private Crono? _crono;
     private bool _registrada;
     private int _tabla;              // 0 etapa, 1 general, 2 equipos
     private string _fichero = "";
@@ -243,9 +244,13 @@ public partial class Principal : Control
 
     private void Reiniciar()
     {
-        _peloton = new Peloton(_etapa, Corredores.Select(c => (c.Dorsal, c.Equipo,
-                c.Ciclista with { Cansancio = _historial.Cansancio(_numero, c.Dorsal, c.Ciclista.Atributos.Recuperacion) })), Dorsal,
-            Dificultad, System.Environment.TickCount) { ModoEquipo = ModoEquipo };
+        var salida = Corredores.Select(c => (c.Dorsal, c.Equipo,
+            c.Ciclista with { Cansancio = _historial.Cansancio(_numero, c.Dorsal, c.Ciclista.Atributos.Recuperacion) })).ToList();
+        // En las cronos, los rivales se calculan aqui: tarda unos segundos.
+        _crono = _etapa.Tipo == TipoEtapa.EnLinea ? null
+            : new Crono(_etapa, salida, Dorsal, Dificultad, ModoEquipo);
+        _peloton = _crono?.Directo
+            ?? new Peloton(_etapa, salida, Dorsal, Dificultad, System.Environment.TickCount) { ModoEquipo = ModoEquipo };
         _sel = _peloton.Jugador;
         _resumen = new Resumen();
         _registrada = false;
@@ -264,13 +269,18 @@ public partial class Principal : Control
         {
             _peloton.Paso(_peloton.Jugador.Mando!.Controles);
             _resumen.Anotar(_motor.Estado);
+            _crono?.Apuntar();
             _pendiente -= Fisica.PasoS;
         }
         if (_motor.Terminada)
         {
             // Los que faltan llegan de golpe, para tener la clasificacion completa.
             for (int i = 0; i < 100_000 && _peloton.Participantes.Any(p => p.LlegadaS is null); i++)
-                _peloton.Paso(_peloton.Jugador.Mando!.Controles);
+            {
+                // Nadie los mira ya: pasos mas largos para no hacer esperar.
+                _peloton.Paso(_peloton.Jugador.Mando!.Controles, 0.4);
+                _crono?.Apuntar();
+            }
         }
         Pintar();
     }
@@ -315,7 +325,8 @@ public partial class Principal : Control
         if (!_registrada)
         {
             _registrada = true;
-            _historial.Registrar(_numero, _peloton);
+            if (_crono is null) _historial.Registrar(_numero, _peloton);
+            else _historial.Registrar(_numero, _crono.Resultados(), agrupar: false);
             Exportar();
         }
         var filas = _tabla switch
@@ -391,6 +402,13 @@ public partial class Principal : Control
         int puesto = _peloton.Clasificacion().ToList().IndexOf(yo) + 1;
         _valores["Puesto"].Text = $"{puesto} de {_peloton.Participantes.Count}";
         _valores["Grupo"].Text = TextoGrupo();
+        if (_crono is not null)
+        {
+            // Contra el reloj no hay puesto en carretera: vale el ultimo parcial.
+            var ultimo = Enumerable.Range(0, 3).Select(_crono.Parcial).LastOrDefault(x => x is not null);
+            _valores["Puesto"].Text = ultimo is { } u ? $"{u.Puesto} (parcial)" : "-";
+            _valores["Grupo"].Text = "contrarreloj";
+        }
         _valores["Pendiente"].Text = $"{t.PendientePct:F1} %";
         string proximo = siguiente < _tramos.Count
             ? $"{_tramos[siguiente].PendientePct:F1} % en {(_tramos[siguiente].InicioM - e.DistanciaM) / 1000:F2} km"
@@ -405,7 +423,8 @@ public partial class Principal : Control
         ulong ahora = Time.GetTicksMsec();
         if (_pausa || _motor.Terminada || ahora - _refresco > 300)
         {
-            _panel.Mostrar(_peloton, ColorDe);
+            if (_crono is null) _panel.Mostrar(_peloton, ColorDe);
+            else _panel.MostrarCrono(_crono, _etapa.Tipo);
             _refresco = ahora;
         }
         var curva = Curvas.De(_tramos).FirstOrDefault(c => c.PosicionM > e.DistanciaM);
