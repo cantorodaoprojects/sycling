@@ -27,7 +27,7 @@ public static class Tactica
         int plazas = grupo.Count >= 40 ? 5 : grupo.Count >= 10 ? 4 : disponibles.Count;
 
         var fila = disponibles
-            .OrderByDescending(p => !Protegido(p) && IA.Reserva(p) > 0.4)
+            .OrderByDescending(p => !Protegido(p) && IA.Reserva(p) > 0.4 && IA.Energia(p) > 0.35)
             .ThenByDescending(p => interesados.Contains(p.Equipo))
             .ThenByDescending(Valor)
             .ThenBy(p => p.Dorsal)

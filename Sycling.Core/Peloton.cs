@@ -274,7 +274,7 @@ public sealed class Peloton
     private static void Lanzarse(Participante p, List<Participante> grupo, double veces, double dt)
     {
         var t = p.Motor.TramoActual;
-        double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Estado.TrabajoJ);
+        double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Motor.EnergiaRestante);
         // El motor recorta lo que pase de sus fuerzas.
         Mover(p, Automaticos(p, Postura.DePie), new Ayuda(FactorAire(p, grupo), ftp * veces), dt);
     }
@@ -282,7 +282,7 @@ public sealed class Peloton
     private void Marcar(Participante p, List<Participante> grupo, double caza, double dt)
     {
         var t = p.Motor.TramoActual;
-        double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Estado.TrabajoJ);
+        double ftp = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Motor.EnergiaRestante);
         double parte = (t.PendientePct > 3 ? 0.97 : 0.72) * caza;
         if (LongitudM - p.Estado.DistanciaM < 3000) parte *= 1.2;   // final lanzado
         // Si aun no va delante, aprieta un poco para pasar al frente.
@@ -312,7 +312,7 @@ public sealed class Peloton
         double potencia = Math.Max(0, fuerza * Math.Max(v, 2) / Fisica.Rendimiento);
         // Perseguir tiene un limite: nadie va a tope solo por no perder la rueda.
         double reserva = p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista);
-        double limite = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Estado.TrabajoJ)
+        double limite = Fisiologia.Ftp(p.Ciclista, t.PendientePct, p.Motor.EnergiaRestante)
             * (reserva > 0.3 ? 1.5 : 1.15);
         Mover(p, k, new Ayuda(aire, Math.Min(potencia, limite), deseada + 1), dt);
     }

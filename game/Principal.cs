@@ -36,7 +36,8 @@ public partial class Principal : Control
     private Resumen _resumen = null!;
     private PanelContainer _resultados = null!;
     private RichTextLabel _textoResultados = null!;
-    private ProgressBar _reserva = null!;
+    private ProgressBar _reserva = null!;     // ataques (roja)
+    private ProgressBar _etapaBarra = null!;  // energia de etapa (amarilla)
     private Label _aviso = null!;
     private Grafico _etapaEntera = null!;
     private Grafico _cerca = null!;
@@ -92,9 +93,16 @@ public partial class Principal : Control
         columna.AddChild(_carretera);
 
         var energia = new HBoxContainer();
-        energia.AddChild(Texto("Reserva de energía", 14));
-        _reserva = new ProgressBar { CustomMinimumSize = new Vector2(0, 22), SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        energia.AddChild(_reserva);
+        ProgressBar Barra(string nombre, Color color)
+        {
+            energia.AddChild(Texto(nombre, 14));
+            var barra = new ProgressBar { CustomMinimumSize = new Vector2(0, 22), SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            barra.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
+            energia.AddChild(barra);
+            return barra;
+        }
+        _etapaBarra = Barra("Etapa", new Color(0.85f, 0.65f, 0.1f));
+        _reserva = Barra("Ataques", new Color(0.8f, 0.2f, 0.15f));
         columna.AddChild(energia);
 
         var botones = new HFlowContainer();
@@ -387,6 +395,7 @@ public partial class Principal : Control
             $"Lo siguiente: {proximo}",
             textoCurva == "FRENANDO" ? "FRENANDO" : $"Curva: {textoCurva}",
         ];
+        _etapaBarra.Value = motor.EnergiaRestante * 100;
         _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(_sel.Ciclista) * 100;
         _aviso.Text = _motor.Terminada ? "META"
             : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();

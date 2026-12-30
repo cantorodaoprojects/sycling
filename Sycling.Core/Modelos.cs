@@ -120,5 +120,6 @@ public sealed record Estado
     public double Pulsaciones { get; init; } = 120;
     public double ReservaJ { get; init; }
     public double TrabajoJ { get; init; }
+    public double EnergiaJ { get; init; }     // barra de etapa; ReservaJ es la de ataques
     public bool Frenando { get; init; }
 }
