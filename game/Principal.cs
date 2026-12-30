@@ -37,8 +37,8 @@ public partial class Principal : Control
     private Resumen _resumen = null!;
     private PanelContainer _resultados = null!;
     private RichTextLabel _textoResultados = null!;
-    private ProgressBar _reserva = null!;     // ataques (roja)
-    private ProgressBar _etapaBarra = null!;  // energia de etapa (amarilla)
+    private BarraEtiquetada _reserva = null!;     // ataques (roja)
+    private BarraEtiquetada _etapaBarra = null!;  // energia de etapa (amarilla)
     private Indicadores _indicadores = null!;
     private Label _aviso = null!;
     private Grafico _etapaEntera = null!;
@@ -63,10 +63,11 @@ public partial class Principal : Control
         var columna = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         columna.AddThemeConstantOverride("separation", 8);
         filas.AddChild(columna);
-        var lateral = new VBoxContainer { CustomMinimumSize = new Vector2(280, 0) };
+        var lateral = new VBoxContainer { CustomMinimumSize = new Vector2(300, 0) };
         filas.AddChild(lateral);
-        _panel = new PanelCarrera { BbcodeEnabled = true, SizeFlagsVertical = SizeFlags.ExpandFill };
-        _panel.AddThemeFontSizeOverride("normal_font_size", 13);
+        _panel = new PanelCarrera { BbcodeEnabled = true, SizeFlagsVertical = SizeFlags.ExpandFill, CustomMinimumSize = new Vector2(0, 90) };
+        _panel.AddThemeFontSizeOverride("normal_font_size", 11);
+        _panel.AddThemeFontSizeOverride("bold_font_size", 11);
         lateral.AddChild(_panel);
         lateral.AddChild(new HSeparator());
         _equipo = new PanelEquipo { Orden = Orden };
@@ -91,21 +92,28 @@ public partial class Principal : Control
         columna.AddChild(perfiles);
 
         // La carretera se queda con el espacio que sobre.
-        _carretera = new Carretera { CustomMinimumSize = new Vector2(0, 240), SizeFlagsVertical = SizeFlags.ExpandFill };
+        _carretera = new Carretera
+        {
+            CustomMinimumSize = new Vector2(0, 240), SizeFlagsVertical = SizeFlags.ExpandFill,
+            Elegido = p => { _sel = p; Pintar(); },
+        };
         columna.AddChild(_carretera);
 
         var energia = new HBoxContainer();
-        ProgressBar Barra(string nombre, Color color)
+        energia.AddThemeConstantOverride("separation", 10);
+        BarraEtiquetada Barra(string nombre, Color color)
         {
-            energia.AddChild(Texto(nombre, 14));
-            var barra = new ProgressBar { CustomMinimumSize = new Vector2(0, 22), SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            barra.AddThemeStyleboxOverride("fill", new StyleBoxFlat { BgColor = color });
+            var barra = new BarraEtiquetada
+            {
+                Nombre = nombre, Color = color,
+                CustomMinimumSize = new Vector2(0, 30), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            };
             energia.AddChild(barra);
             return barra;
         }
-        _etapaBarra = Barra("Etapa", new Color(0.85f, 0.65f, 0.1f));
-        _reserva = Barra("Ataques", new Color(0.8f, 0.2f, 0.15f));
-        _indicadores = new Indicadores { CustomMinimumSize = new Vector2(230, 30) };
+        _etapaBarra = Barra("Estamina", new Color(0.82f, 0.62f, 0.08f));
+        _reserva = Barra("Energía", new Color(0.78f, 0.18f, 0.14f));
+        _indicadores = new Indicadores { CustomMinimumSize = new Vector2(280, 30) };
         energia.AddChild(_indicadores);
         columna.AddChild(energia);
 
@@ -118,7 +126,7 @@ public partial class Principal : Control
         Boton(botones, "Siguiente etapa (N)", Key.N);
         Boton(botones, "Menú (Esc)", Key.Escape);
 
-        var ayuda = Texto("1-9 corredor  ·  Q libre  W tirar  E proteger  ·  F agua  H geles  ·  V modo  ·  C posición  ·  D S A postura  ·  ↑↓ piñón  ·  P plato  ·  ←→ intensidad", 12);
+        var ayuda = Texto("1-9 tu equipo  0 tu corredor  clic: seguir  ·  Q W E órdenes  F agua  H geles  ·  V modo  ·  C posición  ·  D S A postura  ·  ↑↓ piñón  ·  P plato  ·  ←→ intensidad", 12);
         ayuda.Modulate = new Color(1, 1, 1, 0.65f);
         columna.AddChild(ayuda);
 
@@ -184,7 +192,7 @@ public partial class Principal : Control
     }
 
     /// <summary>A quien mueven las teclas de conducir: en "como ciclista", siempre al tuyo.</summary>
-    private Participante Conducido => ModoEquipo ? _sel : _peloton.Jugador;
+    private Participante Conducido => ModoEquipo && _sel.Mando is not null ? _sel : _peloton.Jugador;
 
     private void Orden(Key tecla)
     {
@@ -194,7 +202,9 @@ public partial class Principal : Control
                 int numero = (int)(tecla - Key.Key1);
                 if (numero < _peloton.Equipo.Count) _sel = _peloton.Equipo[numero];
                 break;
-            // Ordenes al companero seleccionado.
+            case Key.Key0: _sel = _peloton.Jugador; break;
+            // Ordenes al companero seleccionado (a los rivales no se les manda).
+            case Key.Q or Key.W or Key.E or Key.F or Key.H when _sel.Mando is null: break;
             case Key.Q: _sel.Orden = OrdenEquipo.Libre; break;
             case Key.W: _sel.Orden = OrdenEquipo.Tirar; break;
             case Key.E: _sel.Orden = OrdenEquipo.Proteger; break;
@@ -369,9 +379,10 @@ public partial class Principal : Control
 
     private void Pintar()
     {
-        var motor = Conducido.Motor;
+        // Todo lo que se ve es del corredor que sigues, sea tuyo o rival.
+        var motor = _sel.Motor;
         var e = motor.Estado;
-        var yo = Conducido;
+        var yo = _sel;
         var t = motor.TramoActual;
         int siguiente = _tramos.ToList().IndexOf(t) + 1;
 
@@ -389,7 +400,7 @@ public partial class Principal : Control
         _etapaEntera.Mostrar(_tramos, e.DistanciaM,
             GrupoEnCarrera.De(_peloton).Select(g => (g.FrenteM, g.Corredores.Count)));
         _cerca.Mostrar(_tramos, e.DistanciaM);
-        _carretera.Mostrar(_peloton, Conducido, _etapa, _tramos, ColorDe);
+        _carretera.Mostrar(_peloton, _sel, _etapa, _tramos, ColorDe);
         _equipo.Mostrar(_peloton, _sel, ColorDe);
         ulong ahora = Time.GetTicksMsec();
         if (_pausa || _motor.Terminada || ahora - _refresco > 300)
@@ -408,9 +419,9 @@ public partial class Principal : Control
             $"Lo siguiente: {proximo}",
             textoCurva == "FRENANDO" ? "FRENANDO" : $"Curva: {textoCurva}",
         ];
-        _etapaBarra.Value = motor.EnergiaRestante * 100;
-        _indicadores.Mostrar(e, Conducido.Ciclista.PesoKg);
-        _reserva.Value = e.ReservaJ / Fisiologia.ReservaMaxima(Conducido.Ciclista) * 100;
+        _etapaBarra.Mostrar(motor.EnergiaRestante);
+        _indicadores.Mostrar(e, _sel.Ciclista.PesoKg);
+        _reserva.Mostrar(e.ReservaJ / Fisiologia.ReservaMaxima(_sel.Ciclista));
         _aviso.Text = _motor.Terminada ? "META"
             : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();
     }
