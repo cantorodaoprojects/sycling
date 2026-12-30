@@ -10,6 +10,10 @@ public partial class Carretera : Control
     private static readonly float[] Vistas = [50, 100, 400];   // metros de lado a lado
     private readonly Dictionary<int, float> _posiciones = new();
     private readonly Dictionary<int, float> _alturas = new();
+    private readonly List<(Vector2 Punto, Participante Corredor)> _pintados = [];
+
+    /// <summary>Se ha pulsado sobre un corredor.</summary>
+    public required Action<Participante> Elegido { get; init; }
     private Peloton? _peloton;
     private Participante? _sel;
     private IReadOnlyList<Tramo> _tramos = [];
@@ -22,6 +26,14 @@ public partial class Carretera : Control
     public bool Depurar { get; set; }
 
     public override void _Ready() => ClipContents = true;
+
+    public override void _GuiInput(InputEvent evento)
+    {
+        if (evento is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } clic) return;
+        var cercano = _pintados.OrderBy(x => x.Punto.DistanceSquaredTo(clic.Position)).FirstOrDefault();
+        if (cercano.Corredor is not null && cercano.Punto.DistanceTo(clic.Position) < 14)
+            Elegido(cercano.Corredor);
+    }
 
     public void CambiarZoom()
     {
@@ -136,6 +148,8 @@ public partial class Carretera : Control
     {
         var yo = _peloton!.Jugador;
         var nombres = new List<(Vector2 Punto, string Texto)>();
+        var estrellas = new List<Vector2>();
+        _pintados.Clear();
         foreach (var p in _peloton.Participantes.OrderBy(p => p == _sel))
         {
             if (p.LlegadaS is not null) continue;
@@ -159,8 +173,18 @@ public partial class Carretera : Control
             if (p == _sel) DrawCircle(centro, radio + 4, Colors.Magenta);
             else if (p.Equipo == yo.Equipo) DrawCircle(centro, radio + 2, Colors.White);
             DrawCircle(centro, radio, _color(p.Dorsal));
-            if (p.Equipo == yo.Equipo)
+            _pintados.Add((centro, p));
+            if (p.Equipo != yo.Equipo && p.Papel == Papel.Lider) estrellas.Add(centro + new Vector2(0, -radio - 4));
+            if (p.Equipo == yo.Equipo || p == _sel)
                 nombres.Add((centro + new Vector2(11, 5), p.Ciclista.Nombre.Split(' ')[^1]));
+        }
+        // Una estrellita sobre los jefes de filas rivales.
+        foreach (var sobre in estrellas)
+        {
+            var puntas = new Vector2[10];
+            for (int i = 0; i < 10; i++)
+                puntas[i] = sobre + Vector2.Up.Rotated(i * Mathf.Pi / 5) * (i % 2 == 0 ? 5 : 2.2f);
+            DrawColoredPolygon(puntas, new Color(1f, 0.85f, 0.25f, 0.9f));
         }
         // Los nombres al final, para que ningun punto los tape.
         foreach (var (donde, texto) in nombres)

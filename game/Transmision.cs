@@ -20,11 +20,11 @@ public partial class Transmision : Control
         var fuente = ThemeDB.FallbackFont;
         var encendido = new Color(1f, 0.75f, 0.2f);
         var apagado = new Color(0.55f, 0.55f, 0.58f);
-        const float medio = 40;
+        const float medio = 42;
         var centro = new Vector2(44, medio);
 
         // Platos: dos coronas concentricas; la que se usa, coloreada.
-        float Radio(int dientes) => dientes * 0.66f;
+        float Radio(int dientes) => dientes * 0.62f;
         foreach (var plato in _bici.Platos)
             DrawArc(centro, Radio(plato), 0, Mathf.Tau, 48, plato == _controles.Plato ? encendido : apagado, 4);
         DrawCircle(centro, 5, apagado);
@@ -34,7 +34,7 @@ public partial class Transmision : Control
         float x = 122, elegido = x, alto = 0;
         foreach (var pinon in pinones)
         {
-            float h = pinon * 1.25f + 6;
+            float h = pinon * 1.0f + 6;
             bool usado = pinon == _controles.Pinon;
             DrawLine(new Vector2(x, medio - h), new Vector2(x, medio + h), usado ? encendido : apagado, usado ? 5 : 3);
             if (usado) (elegido, alto) = (x, h);
@@ -48,8 +48,8 @@ public partial class Transmision : Control
         DrawString(fuente, new Vector2(Size.X - 58, medio + 5), $"{_controles.Plato} x {_controles.Pinon}", fontSize: 15);
 
         // Intensidad: diez casillas.
-        DrawString(fuente, new Vector2(0, 100), "Intensidad", fontSize: 12);
+        DrawString(fuente, new Vector2(0, 96), "Intensidad", fontSize: 12);
         for (int i = 0; i < 10; i++)
-            DrawRect(new Rect2(72 + i * 19, 89, 16, 13), i < _controles.Intensidad ? encendido : new Color(0.2f, 0.2f, 0.23f));
+            DrawRect(new Rect2(72 + i * 19, 86, 16, 12), i < _controles.Intensidad ? encendido : new Color(0.2f, 0.2f, 0.23f));
     }
 }

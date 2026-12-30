@@ -12,6 +12,7 @@ public partial class PanelEquipo : VBoxContainer
     private readonly List<Button> _posturas = [];
     private readonly List<Button> _deManual = [];
     private Label _ficha = null!;
+    private HuecoSkin _skin = null!;
     private Button _modo = null!;
     private Button _posicion = null!;
     private Transmision _transmision = null!;
@@ -26,32 +27,52 @@ public partial class PanelEquipo : VBoxContainer
         {
             var boton = Boton(this, "", Key.Key1 + i);
             boton.Alignment = HorizontalAlignment.Left;
+            boton.AddThemeFontSizeOverride("font_size", 11);
+            foreach (var estado in new[] { "normal", "hover", "pressed", "disabled" })
+                boton.AddThemeStyleboxOverride(estado, new StyleBoxFlat
+                {
+                    BgColor = new Color(0.17f, 0.17f, 0.19f, estado == "hover" ? 1 : 0.85f),
+                    ContentMarginLeft = 6, ContentMarginTop = 1, ContentMarginBottom = 1,
+                });
             _corredores.Add(boton);
             var barras = new BarrasEnergia { CustomMinimumSize = new Vector2(270, 7) };
             AddChild(barras);
             _barras.Add(barras);
         }
-        _ficha = new Label();
-        _ficha.AddThemeFontSizeOverride("font_size", 12);
-        AddChild(_ficha);
+        // La ficha, enmarcada, con sitio a la derecha para el dibujo del ciclista.
+        var marco = new PanelContainer();
+        marco.AddThemeStyleboxOverride("panel", new StyleBoxFlat
+        {
+            BgColor = new Color(0.12f, 0.13f, 0.16f), BorderColor = new Color(1, 1, 1, 0.25f),
+            BorderWidthLeft = 1, BorderWidthRight = 1, BorderWidthTop = 1, BorderWidthBottom = 1,
+            ContentMarginLeft = 8, ContentMarginRight = 6, ContentMarginTop = 4, ContentMarginBottom = 4,
+        });
+        AddChild(marco);
+        var dentro = new HBoxContainer();
+        marco.AddChild(dentro);
+        _ficha = new Label { SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipText = true };
+        _ficha.AddThemeFontSizeOverride("font_size", 11);
+        dentro.AddChild(_ficha);
+        _skin = new HuecoSkin { CustomMinimumSize = new Vector2(52, 62) };
+        dentro.AddChild(_skin);
 
         var ordenes = Fila();
-        _ordenes.Add(Boton(ordenes, "Libre", Key.Q));
-        _ordenes.Add(Boton(ordenes, "Tirar", Key.W));
-        _ordenes.Add(Boton(ordenes, "Proteger", Key.E));
-        _avituallar.Add(Boton(ordenes, "Agua", Key.F));
-        _avituallar.Add(Boton(ordenes, "Geles", Key.H));
+        _ordenes.Add(ConIcono(Boton(ordenes, "Libre", Key.Q), "libre", arriba: true));
+        _ordenes.Add(ConIcono(Boton(ordenes, "Tirar", Key.W), "tirar", arriba: true));
+        _ordenes.Add(ConIcono(Boton(ordenes, "Proteger", Key.E), "proteger", arriba: true));
+        _avituallar.Add(ConIcono(Boton(ordenes, "Agua", Key.F), "agua", arriba: true));
+        _avituallar.Add(ConIcono(Boton(ordenes, "Geles", Key.H), "geles", arriba: true));
 
         var modo = _filaModo = Fila();
-        _modo = Boton(modo, "", Key.V);
-        _posicion = Boton(modo, "", Key.C);
+        _modo = ConIcono(Boton(modo, "", Key.V), "modo");
+        _posicion = ConIcono(Boton(modo, "", Key.C), "sitio");
 
         var posturas = Fila();
-        _posturas.Add(Boton(posturas, "De pie", Key.D));
-        _posturas.Add(Boton(posturas, "Sentado", Key.S));
-        _posturas.Add(Boton(posturas, "Acoplado", Key.A));
+        _posturas.Add(ConIcono(Boton(posturas, "De pie", Key.D), "depie"));
+        _posturas.Add(ConIcono(Boton(posturas, "Sentado", Key.S), "sentado"));
+        _posturas.Add(ConIcono(Boton(posturas, "Acoplado", Key.A), "acoplado"));
 
-        _transmision = new Transmision { CustomMinimumSize = new Vector2(270, 108) };
+        _transmision = new Transmision { CustomMinimumSize = new Vector2(280, 100) };
         AddChild(_transmision);
 
         var marchas = Fila();
@@ -60,6 +81,18 @@ public partial class PanelEquipo : VBoxContainer
         _deManual.Add(Boton(marchas, "Plato", Key.P));
         _deManual.Add(Boton(marchas, "−", Key.Left));
         _deManual.Add(Boton(marchas, "+", Key.Right));
+    }
+
+    private static Button ConIcono(Button boton, string icono, bool arriba = false)
+    {
+        boton.Icon = Iconos.De(icono);
+        if (arriba)
+        {
+            boton.IconAlignment = HorizontalAlignment.Center;
+            boton.VerticalIconAlignment = VerticalAlignment.Top;
+            boton.AddThemeFontSizeOverride("font_size", 11);
+        }
+        return boton;
     }
 
     private HBoxContainer Fila()
@@ -93,31 +126,33 @@ public partial class PanelEquipo : VBoxContainer
         }
 
         var a = sel.Ciclista.Atributos;
-        var e = sel.Estado;
-        _ficha.Text = $"{sel.Ciclista.Nombre}  ({sel.Papel}, {sel.Ciclista.PesoKg:F0} kg)\n" +
-            $"Esc {a.Escalador}  Rod {a.Rodador}  Spr {a.Sprint}  Res {a.Resistencia}  Hab {a.Habilidad}\n" +
-            $"Cadencia {e.CadenciaRpm:F0} rpm";
+        bool rival = sel.Mando is null;
+        _ficha.Text = $"{sel.Ciclista.Nombre}\n{sel.Equipo}\n" +
+            $"{sel.Papel} · {sel.Ciclista.Edad} años · {sel.Ciclista.PesoKg:F0} kg\n" +
+            $"Esc {a.Escalador}  Rod {a.Rodador}  Spr {a.Sprint}\nRes {a.Resistencia}  Hab {a.Habilidad}  Rec {a.Recuperacion}";
+        _skin.Mostrar(color(sel.Dorsal));
+
         for (int i = 0; i < 3; i++)
         {
-            _ordenes[i].Disabled = sel == peloton.Jugador;
+            _ordenes[i].Disabled = rival || sel == peloton.Jugador;
             _ordenes[i].Modulate = (int)sel.Orden == i ? new Color(1f, 0.75f, 0.2f) : Colors.White;
         }
-        _avituallar.ForEach(b => b.Disabled = !peloton.PuedeAvituallar(sel));
+        _avituallar.ForEach(b => b.Disabled = rival || !peloton.PuedeAvituallar(sel));
 
-        // Como ciclista, los mandos son siempre los de tu corredor.
-        var conducido = peloton.ModoEquipo ? sel : peloton.Jugador;
-        _modo.Text = conducido.Manual ? "Modo: manual (V)" : "Modo: automático (V)";
+        // Como ciclista (o mirando a un rival), los mandos son los de tu corredor.
+        var conducido = peloton.ModoEquipo && !rival ? sel : peloton.Jugador;
+        _modo.Text = conducido.Manual ? "Manual (V)" : "Automático (V)";
         _posicion.Text = $"Sitio: {conducido.Colocacion?.ToString() ?? "libre"} (C)";
-        sel = conducido;
 
-        var postura = sel.Mando!.Postura;
+        var postura = conducido.Mando!.Postura;
         Postura[] orden = [Postura.DePie, Postura.Sentado, Postura.Acoplado];
         for (int i = 0; i < 3; i++)
             _posturas[i].Modulate = orden[i] == postura ? new Color(1f, 0.75f, 0.2f) : Colors.White;
 
-        // En manual, lo que has ordenado; en automatico, lo que lleva de verdad.
-        var controles = sel.Manual ? sel.Mando.Controles : sel.Controles ?? sel.Mando.Controles;
-        _transmision.Mostrar(sel.Ciclista.Bicicleta, controles, sel.Manual);
-        _deManual.ForEach(b => b.Disabled = !sel.Manual);
+        // La transmision es la del corredor que sigues; solo se toca si lo conduces.
+        bool activa = sel == conducido && conducido.Manual;
+        var controles = activa ? conducido.Mando.Controles : sel.Controles ?? conducido.Mando.Controles;
+        _transmision.Mostrar(sel.Ciclista.Bicicleta, controles, activa);
+        _deManual.ForEach(b => b.Disabled = !conducido.Manual);
     }
 }
