@@ -34,8 +34,8 @@ public class BaseDatosTests
     {
         bd.ImportarCarpeta(Path.Combine(AppContext.BaseDirectory, "data"));
         Assert.Equal(530, bd.Corredores().Count);
-        Assert.Equal(3, bd.Etapas().Count);
-        Assert.Equal(2, bd.Carreras().Count);
+        Assert.Equal(7, bd.Etapas().Count);
+        Assert.Equal(4, bd.Carreras().Count);
     });
 
     [Fact]
@@ -52,11 +52,11 @@ public class BaseDatosTests
     {
         bd.GuardarCarrera("Primera", 2, 1, ["1-llana", "1-llana"]);
         var calendario = bd.Calendario();
-        Assert.Equal(3, calendario.Count);
+        Assert.Equal(5, calendario.Count);
         Assert.Equal("Primera", calendario[0].Nombre);
         Assert.Equal(2, calendario[0].Etapas.Count);
         bd.BorrarCarrera("Primera");
-        Assert.Equal(2, bd.Calendario().Count);
+        Assert.Equal(4, bd.Calendario().Count);
     });
 
     [Fact]

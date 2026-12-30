@@ -12,12 +12,13 @@ public static class Carga
         PropertyNameCaseInsensitive = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectNullableAnnotations = true,
-        Converters = { new JsonStringEnumConverter<Postura>(), new JsonStringEnumConverter<Rebufo>() },
+        Converters = { new JsonStringEnumConverter<Postura>(), new JsonStringEnumConverter<Rebufo>(), new JsonStringEnumConverter<TipoEtapa>() },
     };
 
     public static Etapa Etapa(string json)
     {
         var e = Leer<Etapa>(json);
+        Exigir(Enum.IsDefined(e.Tipo), "Tipo de etapa no valido.");
         Exigir(e.Temperatura is >= -10 and <= 50, "Temperatura: de -10 a 50 grados.");
         Exigir(e.Mes is >= 1 and <= 12, "El mes va de 1 a 12.");
         Exigir(e.Puntos.Length >= 2, "La etapa necesita al menos dos puntos.");

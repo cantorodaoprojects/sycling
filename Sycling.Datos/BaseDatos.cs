@@ -23,7 +23,7 @@ public sealed class BaseDatos : IDisposable
     private static readonly JsonSerializerOptions JsonEtapa = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private readonly SqliteConnection _conexion;
     private readonly string _ruta;
-    private const int Version = 2;   // 2 = equipos con categoria y corredores ampliados
+    private const int Version = 3;   // 2 = equipos ampliados; 3 = etapas largas y cronos
 
     public BaseDatos(string ruta)
     {
@@ -215,11 +215,15 @@ public sealed class BaseDatos : IDisposable
             ImportarCarpeta(carpeta);
             return;
         }
-        if (Leer("PRAGMA user_version", f => f.GetInt32(0))[0] < Version)
-        {
-            if (hayEquipos) File.Copy(_ruta, _ruta + ".copia", overwrite: true);
-            ImportarEquipos(Generador.Liga());
-        }
+        int version = Leer("PRAGMA user_version", f => f.GetInt32(0))[0];
+        if (version >= Version) return;
+        if (hayEquipos) File.Copy(_ruta, _ruta + ".copia", overwrite: true);
+        if (version < 2) ImportarEquipos(Generador.Liga());
+        // Las etapas y carreras nuevas se anaden sin tocar las tuyas.
+        var tengo = EtapasConClave().Select(e => e.Clave).ToHashSet();
+        ImportarEtapas(carpeta, clave => !tengo.Contains(clave));
+        ImportarCarreras();
+        Ejecutar($"PRAGMA user_version = {Version}");
     }
 
     private static void Exigir(bool condicion, string mensaje)
@@ -231,18 +235,32 @@ public sealed class BaseDatos : IDisposable
     public void ImportarCarpeta(string carpeta)
     {
         ImportarEquipos(Generador.Liga());
-        var ficheros = Directory.GetFiles(Path.Combine(carpeta, "etapas"), "?-*.json").Order().ToArray();
-        foreach (var f in ficheros)
-            ImportarEtapa(Path.GetFileNameWithoutExtension(f), File.ReadAllText(f));
-        // Carreras de partida: solo si no existen, para no pisar lo que cambies.
-        var claves = ficheros.Select(f => Path.GetFileNameWithoutExtension(f)!).ToArray();
+        ImportarEtapas(carpeta, _ => true);
+        ImportarCarreras();
+    }
+
+    private void ImportarEtapas(string carpeta, Func<string, bool> cuales)
+    {
+        foreach (var f in Directory.GetFiles(Path.Combine(carpeta, "etapas"), "?-*.json").Order())
+        {
+            var clave = Path.GetFileNameWithoutExtension(f);
+            if (cuales(clave)) ImportarEtapa(clave, File.ReadAllText(f));
+        }
+    }
+
+    /// <summary>Carreras de partida: solo si no existen, para no pisar lo que cambies.</summary>
+    private void ImportarCarreras()
+    {
+        var claves = EtapasConClave().Select(e => e.Clave).ToHashSet();
         var hay = Carreras();
         void Partida(string nombre, int mes, int dia, int nivel, params string[] etapas)
         {
             if (!hay.Contains(nombre) && etapas.All(claves.Contains)) GuardarCarrera(nombre, mes, dia, etapas, nivel);
         }
         Partida("Clásica de la montaña", 4, 18, 1, "3-montana");
+        Partida("Clásica quebrada", 5, 3, 2, "4-quebrada");
         Partida("Vuelta de prueba", 6, 7, 3, "1-llana", "2-media-montana", "3-montana");
+        Partida("Vuelta a los Montes", 7, 8, 1, "7-crono-equipos", "4-quebrada", "6-crono-individual", "5-alta-montana");
         Ejecutar("UPDATE carreras SET fecha = '06-07' WHERE nombre = 'Vuelta de prueba' AND fecha = '01-01'");
     }
 

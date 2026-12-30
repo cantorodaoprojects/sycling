@@ -51,7 +51,7 @@ public class EditorTests
         bd.GuardarEtapa("copia", nueva);
         double Largo(Etapa e) => e.Tramos().Sum(t => t.LongitudM);
         Assert.InRange(Largo(nueva) - Largo(original), -20, 20);
-        Assert.Equal(4, bd.EtapasConClave().Count);
+        Assert.Equal(8, bd.EtapasConClave().Count);
     });
 
     [Fact]

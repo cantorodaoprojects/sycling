@@ -1,0 +1,16 @@
+{
+  "nombre": "Etapa 7: crono por equipos (24 km)",
+  "tipo": "CronoEquipos",
+  "temperatura": 22, "region": "León", "mes": 7,
+  "viento": { "velocidad": 16, "direccion": 0 },
+  "puntos": [
+    { "x": 0, "y": 0, "altitud": 800, "carretera": 3 },
+    { "x": 5000, "y": 0, "altitud": 810, "carretera": 3 },
+    { "x": 6500, "y": 2598, "altitud": 855, "carretera": 2 },
+    { "x": 5000, "y": 5196, "altitud": 810, "carretera": 3 },
+    { "x": 1000, "y": 5196, "altitud": 810, "carretera": 2 },
+    { "x": -928, "y": 2898, "altitud": 840, "carretera": 2 },
+    { "x": 72, "y": 1166, "altitud": 820, "carretera": 3 },
+    { "x": 4072, "y": 1166, "altitud": 812, "carretera": 3 }
+  ]
+}
