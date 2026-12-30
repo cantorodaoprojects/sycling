@@ -114,6 +114,18 @@ public partial class Carretera : Control
             DrawString(fuente, senal + new Vector2(-8, 5), $"{kmh:F0}", fontSize: 13, modulate: Colors.Black);
         }
 
+        // El coche de equipo va detras de cada grupo.
+        foreach (var grupo in _peloton.Participantes.Where(p => p.LlegadaS is null).GroupBy(p => p.Grupo))
+        {
+            double d = grupo.Min(p => p.Estado.DistanciaM) - Peloton.CocheM;
+            if (d < distancias[0] || d > distancias[^1]) continue;
+            float largo = Math.Max(14, 4.5f * escala), alto = Math.Max(8, largo * 0.45f);
+            DrawSetTransform(Punto(d), Avance(d).Angle());
+            DrawRect(new Rect2(-largo / 2, -alto / 2, largo, alto), _color(_peloton.Jugador.Dorsal));
+            DrawRect(new Rect2(largo * 0.05f, -alto / 2 + 2, largo * 0.2f, alto - 4), new Color(0.7f, 0.85f, 0.95f));
+            DrawRect(new Rect2(-largo / 2, -alto / 2, largo, alto), Colors.White, false, 1.5f);
+            DrawSetTransform(Vector2.Zero);
+        }
         DibujarCorredores(metros, ancho, Punto, Avance, Lado, fuente);
         DibujarViento(fuente);
         DrawString(fuente, new Vector2(8, Size.Y - 8), $"{metros:F0} m (Z)", fontSize: 12);
