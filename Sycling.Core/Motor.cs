@@ -20,6 +20,8 @@ public sealed class Motor
     public double LongitudM => _tramos[^1].InicioM + _tramos[^1].LongitudM;
     public bool Terminada => Estado.DistanciaM >= LongitudM;
 
+    /// <summary>Parte de la barra de etapa que queda, de 0 a 1.</summary>
+    public double EnergiaRestante => Estado.EnergiaJ / Fisiologia.EnergiaMaxima(_ciclista);
     public double VientoLateralMs => _etapa.Viento.Lateral(TramoActual.Rumbo);
     public double VientoCaraMs => _etapa.Viento.DeCara(TramoActual.Rumbo);
 
@@ -29,7 +31,12 @@ public sealed class Motor
         _ciclista = ciclista;
         _tramos = etapa.Tramos();
         _curvas = Curvas.De(_tramos).ToArray();
-        Estado = new Estado { ReservaJ = Fisiologia.ReservaMaxima(ciclista), DistanciaM = salidaM };
+        Estado = new Estado
+        {
+            ReservaJ = Fisiologia.ReservaMaxima(ciclista),
+            EnergiaJ = Fisiologia.EnergiaMaxima(ciclista),
+            DistanciaM = salidaM,
+        };
     }
 
     public void Paso(Controles k, double dt = Fisica.PasoS, Ayuda? ayuda = null)
@@ -39,7 +46,7 @@ public sealed class Motor
 
         var e = Estado;
         var t = TramoActual;
-        double ftpBase = Fisiologia.Ftp(_ciclista, t.PendientePct, e.TrabajoJ);
+        double ftpBase = Fisiologia.Ftp(_ciclista, t.PendientePct, EnergiaRestante);
         double animo = Motivacion.Factor(_ciclista, _etapa);
         // Con la reserva casi vacia cuesta hasta un 8 % mantener el ritmo.
         ftpBase *= 0.92 + 0.08 * Math.Min(1, e.ReservaJ / (0.3 * Fisiologia.ReservaMaxima(_ciclista)));
@@ -89,7 +96,7 @@ public sealed class Motor
             (potencia, coste, cadencia) = (e.PotenciaW * (1 - suave), 0, e.CadenciaRpm * (1 - suave));
         }
 
-        double maxima = Fisiologia.ReservaMaxima(_ciclista);
+        double maxima = Fisiologia.TopeAtaques(_ciclista, EnergiaRestante);
         double reserva = coste > ftp
             ? e.ReservaJ - (coste - ftp) * dt
             : e.ReservaJ + (maxima - e.ReservaJ) * (1 - coste / ftp) * dt / 150;
@@ -107,6 +114,7 @@ public sealed class Motor
             Pulsaciones = pulso,
             ReservaJ = Math.Clamp(reserva, 0, maxima),
             TrabajoJ = e.TrabajoJ + potencia * dt,
+            EnergiaJ = Math.Max(0, e.EnergiaJ - Fisiologia.CosteDeEtapa(coste, ftp) * dt),
         };
 
         while (_indice < _tramos.Count - 1 && Estado.DistanciaM >= _tramos[_indice + 1].InicioM)

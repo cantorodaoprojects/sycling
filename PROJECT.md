@@ -254,7 +254,7 @@ Etiquetas `v0.3.x` por paso y `v0.4.0` al cerrar.
 - [x] **2. Niveles y convocatorias:** nivel 1 (18 ProTour + 2 invitados, 9 por equipo), nivel 2 (8 + 8, 7) y nivel 3 (12 continentales, 6). Convocatoria una vez por carrera. Calendario con filtro por tipo.
 - [x] **3. Gran pelotón:** fluidez con 180 corredores (unido al paso 4).
 - [x] **4. Pelotón realista:** tiran pocos, trenes de equipo, el resto a rueda.
-- [ ] **5. Dos barras de energía:** etapa (amarilla) y ataques (roja).
+- [x] **5. Dos barras de energía:** etapa (amarilla), que solo baja y con poca quita potencia; y ataques (roja), que se recupera rodando suave. Atacar gasta de las dos. La IA la tiene en cuenta.
 - [ ] **6. Avituallamiento:** agua y sales, geles, coches y reparto.
 - [ ] **7. Cronos** individuales y por equipos.
 - [ ] **8. Puntos UCI y clasificaciones** (montaña, puntos) y ajuste final.

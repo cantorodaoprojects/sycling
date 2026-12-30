@@ -22,6 +22,9 @@ public sealed class IA(Dificultad dificultad, int semilla)
     public static double Reserva(Participante p) =>
         p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista);
 
+    /// <summary>Barra de etapa que le queda, de 0 a 1.</summary>
+    public static double Energia(Participante p) => p.Motor.EnergiaRestante;
+
     /// <summary>Reparte los papeles de cada equipo segun los atributos.</summary>
     public static void RepartirPapeles(IEnumerable<Participante> todos)
     {
@@ -51,7 +54,7 @@ public sealed class IA(Dificultad dificultad, int semilla)
     {
         if (p.Equipo == atacante.Equipo) return false;
         if (dificultad == Dificultad.Facil) return Reserva(p) > 0.1;   // a todo, y se queman
-        if (Reserva(p) < 0.35) return false;
+        if (Reserva(p) < 0.35 || Energia(p) < 0.25) return false;
         bool subida = p.Motor.TramoActual.PendientePct > 3;
         bool lesToca = p.Papel == Papel.Lider
             || p.Papel == (subida ? Papel.Escalador : Papel.Rodador);
@@ -71,7 +74,7 @@ public sealed class IA(Dificultad dificultad, int semilla)
         if (_azar.NextDouble() > Segun(0.03, 0.08, 0.12)) return null;
 
         double minima = Segun(0.4, 0.6, 0.7);
-        var candidatos = grupo.Where(p => p != jugador && !p.Manual && p.Colocacion is null && Reserva(p) > minima
+        var candidatos = grupo.Where(p => p != jugador && !p.Manual && p.Colocacion is null && Reserva(p) > minima && Energia(p) > 0.35
             && (dificultad == Dificultad.Facil || p.Papel is Papel.Escalador or Papel.Lider
                 || pendiente <= 4 && p.Papel == Papel.Rodador)).ToList();
         return candidatos.Count == 0 ? null : candidatos[_azar.Next(candidatos.Count)];

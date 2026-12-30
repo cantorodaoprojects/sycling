@@ -8,6 +8,7 @@ public partial class PanelEquipo : VBoxContainer
     public required Action<Key> Orden { get; init; }
 
     private readonly List<Button> _corredores = [];
+    private readonly List<BarrasEnergia> _barras = [];
     private readonly List<Button> _posturas = [];
     private readonly List<Button> _deManual = [];
     private Label _ficha = null!;
@@ -17,12 +18,15 @@ public partial class PanelEquipo : VBoxContainer
 
     public override void _Ready()
     {
-        AddThemeConstantOverride("separation", 2);
+        AddThemeConstantOverride("separation", 1);
         for (int i = 0; i < 9; i++)
         {
             var boton = Boton(this, "", Key.Key1 + i);
             boton.Alignment = HorizontalAlignment.Left;
             _corredores.Add(boton);
+            var barras = new BarrasEnergia { CustomMinimumSize = new Vector2(270, 7) };
+            AddChild(barras);
+            _barras.Add(barras);
         }
         _ficha = new Label();
         _ficha.AddThemeFontSizeOverride("font_size", 12);
@@ -69,12 +73,12 @@ public partial class PanelEquipo : VBoxContainer
     {
         for (int i = 0; i < _corredores.Count; i++)
         {
-            _corredores[i].Visible = i < peloton.Equipo.Count;
+            _corredores[i].Visible = _barras[i].Visible = i < peloton.Equipo.Count;
             if (i >= peloton.Equipo.Count) continue;
             var p = peloton.Equipo[i];
             string donde = p.LlegadaS is not null ? "meta" : $"g{p.Grupo}";
-            double reserva = p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista) * 100;
-            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}  ·  {reserva:F0} %{(p.Manual ? "  M" : "")}{(p.Tirando ? "  » tira" : "")}";
+            _barras[i].Mostrar(p.Motor.EnergiaRestante, p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista));
+            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}{(p.Manual ? "  M" : "")}{(p.Tirando ? "  » tira" : "")}";
             _corredores[i].AddThemeColorOverride("font_color", p == sel ? Colors.White : color(p.Dorsal).Lightened(0.5f));
         }
 
