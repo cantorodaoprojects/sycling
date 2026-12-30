@@ -122,4 +122,5 @@ public sealed record Estado
     public double TrabajoJ { get; init; }
     public double EnergiaJ { get; init; }     // barra de etapa; ReservaJ es la de ataques
     public bool Frenando { get; init; }
+    public int Zona { get; init; } = -1;       // -1 recupera ataques, 0 ni gasta ni recupera, 1 gasta
 }

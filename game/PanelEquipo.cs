@@ -15,6 +15,9 @@ public partial class PanelEquipo : VBoxContainer
     private Button _modo = null!;
     private Button _posicion = null!;
     private Transmision _transmision = null!;
+    private readonly List<Button> _ordenes = [];
+    private readonly List<Button> _avituallar = [];
+    private HBoxContainer _filaModo = null!;
 
     public override void _Ready()
     {
@@ -32,7 +35,14 @@ public partial class PanelEquipo : VBoxContainer
         _ficha.AddThemeFontSizeOverride("font_size", 12);
         AddChild(_ficha);
 
-        var modo = Fila();
+        var ordenes = Fila();
+        _ordenes.Add(Boton(ordenes, "Libre", Key.Q));
+        _ordenes.Add(Boton(ordenes, "Tirar", Key.W));
+        _ordenes.Add(Boton(ordenes, "Proteger", Key.E));
+        _avituallar.Add(Boton(ordenes, "Agua", Key.F));
+        _avituallar.Add(Boton(ordenes, "Geles", Key.H));
+
+        var modo = _filaModo = Fila();
         _modo = Boton(modo, "", Key.V);
         _posicion = Boton(modo, "", Key.C);
 
@@ -78,7 +88,7 @@ public partial class PanelEquipo : VBoxContainer
             var p = peloton.Equipo[i];
             string donde = p.LlegadaS is not null ? "meta" : $"g{p.Grupo}";
             _barras[i].Mostrar(p.Motor.EnergiaRestante, p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista));
-            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}{(p.Manual ? "  M" : "")}{(p.Tirando ? "  » tira" : "")}";
+            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}{(p.Manual ? "  M" : "")}{(p.Viaje != Viaje.Ninguno ? "  ⇣ coche" : p.Orden == OrdenEquipo.Proteger ? "  ◆ protege" : p.Tirando ? "  » tira" : "")}";
             _corredores[i].AddThemeColorOverride("font_color", p == sel ? Colors.White : color(p.Dorsal).Lightened(0.5f));
         }
 
@@ -86,9 +96,19 @@ public partial class PanelEquipo : VBoxContainer
         var e = sel.Estado;
         _ficha.Text = $"{sel.Ciclista.Nombre}  ({sel.Papel}, {sel.Ciclista.PesoKg:F0} kg)\n" +
             $"Esc {a.Escalador}  Rod {a.Rodador}  Spr {a.Sprint}  Res {a.Resistencia}  Hab {a.Habilidad}\n" +
-            $"Cadencia {e.CadenciaRpm:F0} rpm  ·  {e.Pulsaciones:F0} ppm  ·  {e.PotenciaW:F0} W";
-        _modo.Text = sel.Manual ? "Modo: manual (V)" : "Modo: automático (V)";
-        _posicion.Text = $"Sitio: {sel.Colocacion?.ToString() ?? "libre"} (C)";
+            $"Cadencia {e.CadenciaRpm:F0} rpm";
+        for (int i = 0; i < 3; i++)
+        {
+            _ordenes[i].Disabled = sel == peloton.Jugador;
+            _ordenes[i].Modulate = (int)sel.Orden == i ? new Color(1f, 0.75f, 0.2f) : Colors.White;
+        }
+        _avituallar.ForEach(b => b.Disabled = !peloton.PuedeAvituallar(sel));
+
+        // Como ciclista, los mandos son siempre los de tu corredor.
+        var conducido = peloton.ModoEquipo ? sel : peloton.Jugador;
+        _modo.Text = conducido.Manual ? "Modo: manual (V)" : "Modo: automático (V)";
+        _posicion.Text = $"Sitio: {conducido.Colocacion?.ToString() ?? "libre"} (C)";
+        sel = conducido;
 
         var postura = sel.Mando!.Postura;
         Postura[] orden = [Postura.DePie, Postura.Sentado, Postura.Acoplado];

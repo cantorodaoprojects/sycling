@@ -189,6 +189,11 @@ public partial class Menu : Control
         derecha.AddChild(Texto("Tu corredor", 16));
         var mio = new OptionButton();
         derecha.AddChild(mio);
+        derecha.AddChild(Texto("Cómo quieres correr", 16));
+        var modo = new OptionButton();
+        modo.AddItem("Como ciclista: a tu equipo, solo órdenes");
+        modo.AddItem("Como equipo: manejas a todos");
+        derecha.AddChild(modo);
         derecha.AddChild(Texto("Dificultad", 16));
         var dificultad = new OptionButton();
         foreach (var nombre in new[] { "Fácil", "Normal", "Difícil" }) dificultad.AddItem(nombre);
@@ -236,7 +241,7 @@ public partial class Menu : Control
         if (equipos.Count > 0)
         {
             empezar = Boton(derecha, "Empezar", () => Correr(carrera, convocados.Select(x => x.Dorsal).ToList(),
-                convocados[mio.Selected].Dorsal, (Dificultad)dificultad.Selected));
+                convocados[mio.Selected].Dorsal, (Dificultad)dificultad.Selected, modo.Selected == 1));
             equipo.ItemSelected += _ => Rellenar();
             Rellenar();
         }
@@ -264,13 +269,13 @@ public partial class Menu : Control
         AddChild(_pantalla);
     }
 
-    private void Correr(CarreraGuardada carrera, IReadOnlyCollection<int> mios, int dorsal, Dificultad dificultad)
+    private void Correr(CarreraGuardada carrera, IReadOnlyCollection<int> mios, int dorsal, Dificultad dificultad, bool modoEquipo)
     {
         _pantalla?.QueueFree();
         var salida = Convocatoria.Carrera(_corredores, mios, carrera.Nivel, System.Environment.TickCount);
         _pantalla = new Principal
         {
-            Etapas = carrera.Etapas, Corredores = salida, Dorsal = dorsal, Dificultad = dificultad, Salir = Principal,
+            Etapas = carrera.Etapas, Corredores = salida, Dorsal = dorsal, Dificultad = dificultad, ModoEquipo = modoEquipo, Salir = Principal,
         };
         AddChild(_pantalla);
     }

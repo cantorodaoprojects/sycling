@@ -39,6 +39,16 @@ public sealed class Motor
         };
     }
 
+    /// <summary>Agua y sales recuperan la barra de ataques; los geles, la de etapa.</summary>
+    public void Avituallar(bool agua, bool geles)
+    {
+        double etapa = Estado.EnergiaJ, ataques = Estado.ReservaJ;
+        if (geles) etapa = Math.Min(Fisiologia.EnergiaMaxima(_ciclista), etapa + 0.15 * Fisiologia.EnergiaMaxima(_ciclista));
+        if (agua) ataques = Math.Min(Fisiologia.TopeAtaques(_ciclista, EnergiaRestante),
+            ataques + 0.35 * Fisiologia.ReservaMaxima(_ciclista));
+        Estado = Estado with { EnergiaJ = etapa, ReservaJ = ataques };
+    }
+
     public void Paso(Controles k, double dt = Fisica.PasoS, Ayuda? ayuda = null)
     {
         Validar(k);
@@ -99,7 +109,8 @@ public sealed class Motor
         double maxima = Fisiologia.TopeAtaques(_ciclista, EnergiaRestante);
         double reserva = coste > ftp
             ? e.ReservaJ - (coste - ftp) * dt
-            : e.ReservaJ + (maxima - e.ReservaJ) * (1 - coste / ftp) * dt / 150;
+            : e.ReservaJ + (maxima - e.ReservaJ) * Math.Max(0, 1 - coste / (0.9 * ftp)) * dt / 130;
+        int zona = coste > ftp ? 1 : coste >= 0.9 * ftp ? 0 : -1;
         double pulso = e.Pulsaciones
             + (Fisiologia.PulsoObjetivo(coste, ftp, e.TrabajoJ) - e.Pulsaciones) * dt / 30;
 
@@ -109,6 +120,7 @@ public sealed class Motor
             DistanciaM = e.DistanciaM + v * dt,
             VelocidadMs = v,
             Frenando = frenando,
+            Zona = zona,
             CadenciaRpm = cadencia,
             PotenciaW = potencia,
             Pulsaciones = pulso,

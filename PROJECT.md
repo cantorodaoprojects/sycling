@@ -255,10 +255,12 @@ Etiquetas `v0.3.x` por paso y `v0.4.0` al cerrar.
 - [x] **3. Gran pelotón:** fluidez con 180 corredores (unido al paso 4).
 - [x] **4. Pelotón realista:** tiran pocos, trenes de equipo, el resto a rueda.
 - [x] **5. Dos barras de energía:** etapa (amarilla), que solo baja y con poca quita potencia; y ataques (roja), que se recupera rodando suave. Atacar gasta de las dos. La IA la tiene en cuenta.
-- [ ] **6. Avituallamiento:** agua y sales, geles, coches y reparto.
+- [x] **6. Avituallamiento:** agua y sales (barra de ataques), geles (barra de etapa), coche tras cada grupo y reparto al remontar. Dos modos: como ciclista (órdenes al equipo) o como equipo (control de todos). Indicadores de pulso y potencia.
 - [ ] **7. Cronos** individuales y por equipos.
 - [ ] **8. Puntos UCI y clasificaciones** (montaña, puntos) y ajuste final.
 
 Los maillots y el aspecto se guardan, pero se dibujarán cuando lleguen los gráficos. A futuro: generar bases de fantasía desde el juego.
 
 Idea de futuro (gráficos): la animación del ciclista cambia con el esfuerzo y las pulsaciones (enseña los dientes, se mueve más sobre la bici...).
+
+Referencia para los gráficos futuros: estilo Super Tour 3, intentando mejorarlo.
