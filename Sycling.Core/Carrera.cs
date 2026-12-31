@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static Sycling.Core.Textos;
 
 namespace Sycling.Core;
 
@@ -73,8 +74,7 @@ public sealed class Carrera
     {
         string s = cultura.TextInfo.ListSeparator;
         var sb = new StringBuilder();
-        sb.AppendLine(string.Join(s, "etapa", "puesto_etapa", "dorsal", "nombre", "equipo",
-            "tiempo_etapa", "puesto_general", "tiempo_general"));
+        sb.AppendLine(string.Join(s, Txt("csv.cabecera").Split(',')));
         foreach (var numero in _etapas.Keys)
         {
             var general = General(numero).ToDictionary(p => p.Dorsal);

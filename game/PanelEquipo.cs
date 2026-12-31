@@ -1,5 +1,6 @@
 using Godot;
 using Sycling.Core;
+using static Sycling.Core.Textos;
 
 /// <summary>Tu equipo: eliges corredor y le das ordenes.</summary>
 public partial class PanelEquipo : VBoxContainer
@@ -57,28 +58,28 @@ public partial class PanelEquipo : VBoxContainer
         dentro.AddChild(_skin);
 
         var ordenes = Fila();
-        _ordenes.Add(ConIcono(Boton(ordenes, "Libre", Key.Q), "libre", arriba: true));
-        _ordenes.Add(ConIcono(Boton(ordenes, "Tirar", Key.W), "tirar", arriba: true));
-        _ordenes.Add(ConIcono(Boton(ordenes, "Proteger", Key.E), "proteger", arriba: true));
-        _avituallar.Add(ConIcono(Boton(ordenes, "Agua", Key.F), "agua", arriba: true));
-        _avituallar.Add(ConIcono(Boton(ordenes, "Geles", Key.H), "geles", arriba: true));
+        _ordenes.Add(ConIcono(Boton(ordenes, Txt("orden.libre"), Key.Q), "libre", arriba: true));
+        _ordenes.Add(ConIcono(Boton(ordenes, Txt("orden.tirar"), Key.W), "tirar", arriba: true));
+        _ordenes.Add(ConIcono(Boton(ordenes, Txt("orden.proteger"), Key.E), "proteger", arriba: true));
+        _avituallar.Add(ConIcono(Boton(ordenes, Txt("orden.agua"), Key.F), "agua", arriba: true));
+        _avituallar.Add(ConIcono(Boton(ordenes, Txt("orden.geles"), Key.H), "geles", arriba: true));
 
         var modo = _filaModo = Fila();
         _modo = ConIcono(Boton(modo, "", Key.V), "modo");
         _posicion = ConIcono(Boton(modo, "", Key.C), "sitio");
 
         var posturas = Fila();
-        _posturas.Add(ConIcono(Boton(posturas, "De pie", Key.D), "depie"));
-        _posturas.Add(ConIcono(Boton(posturas, "Sentado", Key.S), "sentado"));
-        _posturas.Add(ConIcono(Boton(posturas, "Acoplado", Key.A), "acoplado"));
+        _posturas.Add(ConIcono(Boton(posturas, Txt("postura.depie"), Key.D), "depie"));
+        _posturas.Add(ConIcono(Boton(posturas, Txt("postura.sentado"), Key.S), "sentado"));
+        _posturas.Add(ConIcono(Boton(posturas, Txt("postura.acoplado"), Key.A), "acoplado"));
 
         _transmision = new Transmision { CustomMinimumSize = new Vector2(280, 100) };
         AddChild(_transmision);
 
         var marchas = Fila();
-        _deManual.Add(Boton(marchas, "Piñón ↑", Key.Up));
-        _deManual.Add(Boton(marchas, "Piñón ↓", Key.Down));
-        _deManual.Add(Boton(marchas, "Plato", Key.P));
+        _deManual.Add(Boton(marchas, Txt("mandos.pinonArriba"), Key.Up));
+        _deManual.Add(Boton(marchas, Txt("mandos.pinonAbajo"), Key.Down));
+        _deManual.Add(Boton(marchas, Txt("mandos.plato"), Key.P));
         _deManual.Add(Boton(marchas, "−", Key.Left));
         _deManual.Add(Boton(marchas, "+", Key.Right));
     }
@@ -119,17 +120,17 @@ public partial class PanelEquipo : VBoxContainer
             _corredores[i].Visible = _barras[i].Visible = i < peloton.Equipo.Count;
             if (i >= peloton.Equipo.Count) continue;
             var p = peloton.Equipo[i];
-            string donde = p.LlegadaS is not null ? "meta" : $"g{p.Grupo}";
+            string donde = p.LlegadaS is not null ? Txt("equipo.meta") : $"g{p.Grupo}";
             _barras[i].Mostrar(p.Motor.EnergiaRestante, p.Estado.ReservaJ / Fisiologia.ReservaMaxima(p.Ciclista));
-            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}{(p.Manual ? "  M" : "")}{(p.Viaje != Viaje.Ninguno ? "  ⇣ coche" : p.Orden == OrdenEquipo.Proteger ? "  ◆ protege" : p.Tirando ? "  » tira" : "")}";
+            _corredores[i].Text = $"{(p == sel ? "►" : "  ")} {i + 1}. {p.Ciclista.Nombre}{(p == peloton.Jugador ? " ★" : "")}  ·  {donde}{(p.Manual ? "  M" : "")}{(p.Viaje != Viaje.Ninguno ? "  " + Txt("equipo.coche") : p.Orden == OrdenEquipo.Proteger ? "  " + Txt("equipo.protege") : p.Tirando ? "  " + Txt("equipo.tira") : "")}";
             _corredores[i].AddThemeColorOverride("font_color", p == sel ? Colors.White : color(p.Dorsal).Lightened(0.5f));
         }
 
         var a = sel.Ciclista.Atributos;
         bool rival = sel.Mando is null;
         _ficha.Text = $"{sel.Ciclista.Nombre}\n{sel.Equipo}\n" +
-            $"{sel.Papel} · {sel.Ciclista.Edad} años · {sel.Ciclista.PesoKg:F0} kg\n" +
-            $"Esc {a.Escalador}  Rod {a.Rodador}  Spr {a.Sprint}\nRes {a.Resistencia}  Hab {a.Habilidad}  Rec {a.Recuperacion}";
+            Txt("ficha.datos", Nombre(sel.Papel), sel.Ciclista.Edad, sel.Ciclista.PesoKg) + "\n" +
+            Txt("ficha.atributos", a.Escalador, a.Rodador, a.Sprint) + "\n" + Txt("ficha.atributos2", a.Resistencia, a.Habilidad, a.Recuperacion);
         _skin.Mostrar(color(sel.Dorsal));
 
         for (int i = 0; i < 3; i++)
@@ -141,8 +142,8 @@ public partial class PanelEquipo : VBoxContainer
 
         // Como ciclista (o mirando a un rival), los mandos son los de tu corredor.
         var conducido = peloton.ModoEquipo && !rival ? sel : peloton.Jugador;
-        _modo.Text = conducido.Manual ? "Manual (V)" : "Automático (V)";
-        _posicion.Text = $"Sitio: {conducido.Colocacion?.ToString() ?? "libre"} (C)";
+        _modo.Text = conducido.Manual ? Txt("modo.manual") : Txt("modo.auto");
+        _posicion.Text = Txt("modo.sitio", conducido.Colocacion is { } sitio ? Nombre(sitio) : Txt("modo.libre"));
 
         var postura = conducido.Mando!.Postura;
         Postura[] orden = [Postura.DePie, Postura.Sentado, Postura.Acoplado];

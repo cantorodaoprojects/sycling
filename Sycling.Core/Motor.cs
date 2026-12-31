@@ -1,3 +1,4 @@
+using static Sycling.Core.Textos;
 namespace Sycling.Core;
 
 /// <summary>
@@ -136,10 +137,10 @@ public sealed class Motor
     private void Validar(Controles k)
     {
         if (!_ciclista.Bicicleta.Platos.Contains(k.Plato))
-            throw new DatosInvalidosException($"No hay plato de {k.Plato}.");
+            throw new DatosInvalidosException(Txt("error.plato", k.Plato));
         if (!_ciclista.Bicicleta.Pinones.Contains(k.Pinon))
-            throw new DatosInvalidosException($"No hay pinon de {k.Pinon}.");
+            throw new DatosInvalidosException(Txt("error.pinon", k.Pinon));
         if (k.Intensidad is < 1 or > 10)
-            throw new DatosInvalidosException("La intensidad va de 1 a 10.");
+            throw new DatosInvalidosException(Txt("error.intensidad"));
     }
 }

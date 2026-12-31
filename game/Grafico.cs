@@ -1,5 +1,6 @@
 using Godot;
 using Sycling.Core;
+using static Sycling.Core.Textos;
 
 /// <summary>
 /// El perfil de la etapa. Con Cerca muestra solo lo que viene.
@@ -86,7 +87,7 @@ public partial class Grafico : Control
                 DrawString(fuente, new Vector2(8, 16 + i * 17), Leyenda[i], fontSize: 13);
         }
         else
-            DrawString(fuente, new Vector2(8, 16), $"Altitud {Perfil.Altitud(_tramos, _distancia):F0} m", fontSize: 13);
+            DrawString(fuente, new Vector2(8, 16), Txt("perfil.altitud", Perfil.Altitud(_tramos, _distancia)), fontSize: 13);
 
         // Curvas cercanas: una marca roja donde hay que pasar despacio.
         if (Cerca)

@@ -28,8 +28,8 @@ public class EditorTests
     {
         bd.GuardarEquipo("Atlántico", bd.Equipos().Single(e => e.Nombre == "Atlántico") with { Nombre = "Océano" });
         bd.ImportarSiVacia(Carpeta);
-        Assert.True(bd.Corredores().Any(c => c.Equipo == "Océano"));
-        Assert.False(bd.Corredores().Any(c => c.Equipo == "Atlántico"));
+        Assert.Contains(bd.Corredores(), c => c.Equipo == "Océano");
+        Assert.DoesNotContain(bd.Corredores(), c => c.Equipo == "Atlántico");
     });
 
     [Fact]

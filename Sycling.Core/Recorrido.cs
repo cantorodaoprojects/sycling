@@ -1,3 +1,4 @@
+using static Sycling.Core.Textos;
 namespace Sycling.Core;
 
 public sealed record ResultadoTramo(Tramo Tramo, double TiempoS)
@@ -30,7 +31,7 @@ public static class Recorrido
                 distancia += v * Fisica.PasoS;
                 tiempo += Fisica.PasoS;
                 if (tiempo > 86400)
-                    throw new DatosInvalidosException("Con esa potencia no se puede terminar la etapa.");
+                    throw new DatosInvalidosException(Txt("error.potencia"));
             }
             resultados.Add(new ResultadoTramo(t, tiempo - entrada));
         }
