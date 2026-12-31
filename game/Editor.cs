@@ -1,6 +1,7 @@
 using Godot;
 using Sycling.Core;
 using Sycling.Datos;
+using static Sycling.Core.Textos;
 
 /// <summary>Editor de equipos, ciclistas y etapas.</summary>
 public partial class Editor : Control
@@ -10,7 +11,7 @@ public partial class Editor : Control
     public required Action Salir { get; init; }
 
     private static readonly string[] Atributos =
-        ["Escalador", "Rodador", "Sprint", "Energía", "Resistencia", "Habilidad", "Recuperación"];
+        ["escalador", "rodador", "sprint", "energia", "resistencia", "habilidad", "recuperacion"];
 
     private TabContainer _pestanas = null!;
     private Label _aviso = null!;
@@ -35,10 +36,10 @@ public partial class Editor : Control
 
         var pie = new HBoxContainer();
         columna.AddChild(pie);
-        Boton(pie, "Volver", Salir);
-        Confirmar(pie, "Restaurar datos de partida", () =>
+        Boton(pie, Txt("comun.volver"), Salir);
+        Confirmar(pie, Txt("ed.restaurar"), () =>
         {
-            Hacer(bd => bd.ImportarCarpeta(Datos), "Datos de partida restaurados. Vuelve a entrar para verlos.");
+            Hacer(bd => bd.ImportarCarpeta(Datos), Txt("ed.restaurado"));
         });
         pie.AddChild(_aviso);
     }
@@ -59,7 +60,7 @@ public partial class Editor : Control
         var boton = new Button { Text = texto };
         boton.Pressed += () =>
         {
-            if (boton.Text == texto) { boton.Text = "¿Seguro? Pulsa otra vez"; return; }
+            if (boton.Text == texto) { boton.Text = Txt("ed.seguro"); return; }
             boton.Text = texto;
             accion();
         };
@@ -115,17 +116,17 @@ public partial class Editor : Control
 
     private void Equipos()
     {
-        var (lista, izquierda, ficha, derecha) = Pestana("Equipos");
+        var (lista, izquierda, ficha, derecha) = Pestana(Txt("ed.equipos"));
         izquierda.AddChild(lista);
-        var nombre = Campo(ficha, "Nombre", new LineEdit());
-        var categoria = Campo(ficha, "Categoría", new OptionButton());
-        foreach (var c in Enum.GetNames<CategoriaEquipo>()) categoria.AddItem(c);
-        var pais = Campo(ficha, "País", new OptionButton());
+        var nombre = Campo(ficha, Txt("ed.nombre"), new LineEdit());
+        var categoria = Campo(ficha, Txt("ed.categoria"), new OptionButton());
+        foreach (var c in Enum.GetValues<CategoriaEquipo>()) categoria.AddItem(Textos.Nombre(c));
+        var pais = Campo(ficha, Txt("ed.pais"), new OptionButton());
         foreach (var p in Generador.Nacionalidades) pais.AddItem(p);
-        var color = Campo(ficha, "Color", new ColorPickerButton { Color = Colors.Orange });
-        var color2 = Campo(ficha, "Segundo color", new ColorPickerButton { Color = Colors.White });
-        var maillot = Campo(ficha, "Maillot", new OptionButton());
-        foreach (var m in Enum.GetNames<Maillot>()) maillot.AddItem(m);
+        var color = Campo(ficha, Txt("ed.color"), new ColorPickerButton { Color = Colors.Orange });
+        var color2 = Campo(ficha, Txt("ed.color2"), new ColorPickerButton { Color = Colors.White });
+        var maillot = Campo(ficha, Txt("ed.maillot"), new OptionButton());
+        foreach (var m in Enum.GetValues<Maillot>()) maillot.AddItem(Textos.Nombre(m));
         IReadOnlyList<FichaEquipo> equipos = [];
         string? actual = null;
 
@@ -133,7 +134,7 @@ public partial class Editor : Control
         {
             Hacer(bd => equipos = bd.Equipos(), _aviso.Text);
             lista.Clear();
-            foreach (var e in equipos) lista.AddItem($"{e.Nombre}  ({e.Categoria})");
+            foreach (var e in equipos) lista.AddItem($"{e.Nombre}  ({Textos.Nombre(e.Categoria)})");
         }
         void Nuevo()
         {
@@ -151,18 +152,18 @@ public partial class Editor : Control
 
         var botones = new HBoxContainer();
         derecha.AddChild(botones);
-        Boton(botones, "Nuevo", Nuevo);
-        Boton(botones, "Guardar", () =>
+        Boton(botones, Txt("ed.nuevo"), Nuevo);
+        Boton(botones, Txt("comun.guardar"), () =>
         {
             var ficha = new FichaEquipo(nombre.Text, "#" + color.Color.ToHtml(false), "#" + color2.Color.ToHtml(false),
                 (Maillot)Math.Max(0, maillot.Selected), (CategoriaEquipo)Math.Max(0, categoria.Selected),
                 Generador.Nacionalidades[Math.Max(0, pais.Selected)]);
-            if (Hacer(bd => bd.GuardarEquipo(actual, ficha), "Equipo guardado."))
+            if (Hacer(bd => bd.GuardarEquipo(actual, ficha), Txt("ed.equipoGuardado")))
             { Rellenar(); Nuevo(); }
         });
-        Confirmar(botones, "Borrar equipo y corredores", () =>
+        Confirmar(botones, Txt("ed.borrarEquipo"), () =>
         {
-            if (actual is not null && Hacer(bd => bd.BorrarEquipo(actual), "Equipo borrado.")) { Rellenar(); Nuevo(); }
+            if (actual is not null && Hacer(bd => bd.BorrarEquipo(actual), Txt("ed.equipoBorrado"))) { Rellenar(); Nuevo(); }
         });
         lista.VisibilityChanged += () => { if (lista.IsVisibleInTree()) Rellenar(); };
         Rellenar();
@@ -172,25 +173,25 @@ public partial class Editor : Control
 
     private void Ciclistas()
     {
-        var (lista, izquierda, ficha, derecha) = Pestana("Ciclistas");
+        var (lista, izquierda, ficha, derecha) = Pestana(Txt("ed.ciclistas"));
         var filtro = new OptionButton();
         izquierda.AddChild(filtro);
         izquierda.AddChild(lista);
-        var nombre = Campo(ficha, "Nombre", new LineEdit());
-        var equipo = Campo(ficha, "Equipo", new OptionButton());
-        var peso = Numero(ficha, "Peso (kg)", 40, 120);
-        var forma = Numero(ficha, "Forma (0-100)", 0, 100);
-        var temperatura = Numero(ficha, "Temp. ideal (°C)", -10, 50);
-        var nacionalidad = Campo(ficha, "Nacionalidad", new OptionButton());
+        var nombre = Campo(ficha, Txt("ed.nombre"), new LineEdit());
+        var equipo = Campo(ficha, Txt("ed.equipo"), new OptionButton());
+        var peso = Numero(ficha, Txt("ed.peso"), 40, 120);
+        var forma = Numero(ficha, Txt("ed.forma"), 0, 100);
+        var temperatura = Numero(ficha, Txt("ed.tempIdeal"), -10, 50);
+        var nacionalidad = Campo(ficha, Txt("ed.nacionalidad"), new OptionButton());
         foreach (var p in Generador.Nacionalidades) nacionalidad.AddItem(p);
-        var edad = Numero(ficha, "Edad", 17, 45);
-        var potencial = Numero(ficha, "Potencial (1-10)", 1, 10);
-        var altura = Numero(ficha, "Altura (cm)", 150, 210);
-        var piel = Numero(ficha, "Piel (1-4)", 1, 4);
-        var pelo = Numero(ficha, "Pelo (1-3)", 1, 3);
-        var vello = Campo(ficha, "Vello facial", new OptionButton());
-        foreach (var v in Enum.GetNames<VelloFacial>()) vello.AddItem(v);
-        var atributos = Atributos.Select(a => Numero(ficha, a, 0, 100)).ToArray();
+        var edad = Numero(ficha, Txt("ed.edad"), 17, 45);
+        var potencial = Numero(ficha, Txt("ed.potencial"), 1, 10);
+        var altura = Numero(ficha, Txt("ed.altura"), 150, 210);
+        var piel = Numero(ficha, Txt("ed.piel"), 1, 4);
+        var pelo = Numero(ficha, Txt("ed.pelo"), 1, 3);
+        var vello = Campo(ficha, Txt("ed.vello"), new OptionButton());
+        foreach (var v in Enum.GetValues<VelloFacial>()) vello.AddItem(Textos.Nombre(v));
+        var atributos = Atributos.Select(a => Numero(ficha, Txt("atributo." + a), 0, 100)).ToArray();
 
         IReadOnlyList<Corredor> corredores = [];
         var visibles = new List<Corredor>();
@@ -233,7 +234,7 @@ public partial class Editor : Control
         {
             Hacer(bd => { equipos = bd.Equipos().Select(e => e.Nombre).ToList(); corredores = bd.Corredores(); }, _aviso.Text);
             filtro.Clear();
-            filtro.AddItem("Todos los equipos");
+            filtro.AddItem(Txt("ed.todos"));
             equipo.Clear();
             equipos.ForEach(e => { filtro.AddItem(e); equipo.AddItem(e); });
             Listar();
@@ -249,8 +250,8 @@ public partial class Editor : Control
 
         var botones = new HBoxContainer();
         derecha.AddChild(botones);
-        Boton(botones, "Nuevo", Nuevo);
-        Boton(botones, "Guardar", () =>
+        Boton(botones, Txt("ed.nuevo"), Nuevo);
+        Boton(botones, Txt("comun.guardar"), () =>
         {
             var ciclista = new Ciclista
             {
@@ -270,12 +271,12 @@ public partial class Editor : Control
                 },
             };
             string suyo = equipo.Selected >= 0 ? equipos[equipo.Selected] : "";
-            if (Hacer(bd => bd.GuardarCiclista(actual?.Dorsal, suyo, ciclista), "Corredor guardado."))
+            if (Hacer(bd => bd.GuardarCiclista(actual?.Dorsal, suyo, ciclista), Txt("ed.corredorGuardado")))
             { Rellenar(); Nuevo(); }
         });
-        Confirmar(botones, "Borrar", () =>
+        Confirmar(botones, Txt("comun.borrar"), () =>
         {
-            if (actual is not null && Hacer(bd => bd.BorrarCiclista(actual.Dorsal), "Corredor borrado.")) { Rellenar(); Nuevo(); }
+            if (actual is not null && Hacer(bd => bd.BorrarCiclista(actual.Dorsal), Txt("ed.corredorBorrado"))) { Rellenar(); Nuevo(); }
         });
         lista.VisibilityChanged += () => { if (lista.IsVisibleInTree()) Rellenar(); };
         Rellenar();
@@ -291,18 +292,18 @@ public partial class Editor : Control
 
     private void Etapas()
     {
-        var (lista, izquierda, ficha, derecha) = Pestana("Etapas");
+        var (lista, izquierda, ficha, derecha) = Pestana(Txt("ed.etapas"));
         izquierda.AddChild(lista);
-        var nombre = Campo(ficha, "Nombre", new LineEdit());
-        var tipo = Campo(ficha, "Tipo", new OptionButton());
-        foreach (var t in new[] { "En línea", "Crono individual", "Crono por equipos" }) tipo.AddItem(t);
-        var region = Campo(ficha, "Región", new LineEdit());
-        var mes = Numero(ficha, "Mes", 1, 12);
-        var temperatura = Numero(ficha, "Temperatura (°C)", -10, 50);
-        var viento = Numero(ficha, "Viento (km/h)", 0, 150);
-        var direccion = Numero(ficha, "Viene de (grados)", 0, 359);
-        var altitud = Numero(ficha, "Altitud de salida (m)", -500, 6000);
-        derecha.AddChild(new Label { Text = "Un segmento por línea:  km; pendiente %; rumbo (0 norte, 90 este); carretera (1, 2 o 3)" });
+        var nombre = Campo(ficha, Txt("ed.nombre"), new LineEdit());
+        var tipo = Campo(ficha, Txt("ed.tipo"), new OptionButton());
+        foreach (var t in new[] { Txt("ed.enLinea"), Txt("ed.cronoInd"), Txt("ed.cronoEq") }) tipo.AddItem(t);
+        var region = Campo(ficha, Txt("ed.region"), new LineEdit());
+        var mes = Numero(ficha, Txt("ed.mes"), 1, 12);
+        var temperatura = Numero(ficha, Txt("ed.temperatura"), -10, 50);
+        var viento = Numero(ficha, Txt("ed.viento"), 0, 150);
+        var direccion = Numero(ficha, Txt("ed.vieneDe"), 0, 359);
+        var altitud = Numero(ficha, Txt("ed.altitud"), -500, 6000);
+        derecha.AddChild(new Label { Text = Txt("ed.segmentos") });
         var segmentos = new TextEdit { SizeFlagsVertical = SizeFlags.ExpandFill };
         derecha.AddChild(segmentos);
 
@@ -337,24 +338,24 @@ public partial class Editor : Control
 
         var botones = new HBoxContainer();
         derecha.AddChild(botones);
-        Boton(botones, "Nueva", Nuevo);
-        Boton(botones, "Guardar", () =>
+        Boton(botones, Txt("ed.nueva"), Nuevo);
+        Boton(botones, Txt("comun.guardar"), () =>
         {
             bool bien = Hacer(bd =>
             {
-                if (nombre.Text.Trim() == "") throw new DatosInvalidosException("La etapa necesita un nombre.");
+                if (nombre.Text.Trim() == "") throw new DatosInvalidosException(Txt("ed.faltaNombre"));
                 bd.GuardarEtapa(actual ?? $"propia-{DateTime.Now:yyyyMMdd-HHmmss}", new Etapa
                 {
                     Nombre = nombre.Text.Trim(), Tipo = (TipoEtapa)Math.Max(0, tipo.Selected), Region = region.Text, Mes = (int)mes.Value, Temperatura = temperatura.Value,
                     Viento = new Viento { Velocidad = viento.Value, Direccion = direccion.Value },
                     Puntos = Segmentos.APuntos(segmentos.Text, altitud.Value),
                 });
-            }, "Etapa guardada.");
+            }, Txt("ed.etapaGuardada"));
             if (bien) { Rellenar(); Nuevo(); }
         });
-        Confirmar(botones, "Borrar", () =>
+        Confirmar(botones, Txt("comun.borrar"), () =>
         {
-            if (actual is not null && Hacer(bd => bd.BorrarEtapa(actual), "Etapa borrada.")) { Rellenar(); Nuevo(); }
+            if (actual is not null && Hacer(bd => bd.BorrarEtapa(actual), Txt("ed.etapaBorrada"))) { Rellenar(); Nuevo(); }
         });
 
         var dialogo = new FileDialog
@@ -365,10 +366,10 @@ public partial class Editor : Control
         AddChild(dialogo);
         dialogo.FileSelected += ruta =>
         {
-            if (Hacer(bd => bd.ImportarEtapa(System.IO.Path.GetFileNameWithoutExtension(ruta), File.ReadAllText(ruta)), "Etapa importada."))
+            if (Hacer(bd => bd.ImportarEtapa(System.IO.Path.GetFileNameWithoutExtension(ruta), File.ReadAllText(ruta)), Txt("ed.etapaImportada")))
             { Rellenar(); Nuevo(); }
         };
-        Boton(botones, "Importar fichero…", () => dialogo.PopupCentered(new Vector2I(800, 500)));
+        Boton(botones, Txt("ed.importar"), () => dialogo.PopupCentered(new Vector2I(800, 500)));
         Rellenar();
         Nuevo();
     }

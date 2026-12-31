@@ -2,7 +2,7 @@
 
 Videojuego y simulador de ciclismo en carretera, centrado en **cómo gestiona el esfuerzo cada ciclista**: desarrollo, intensidad, postura, rebufo, viento y energía.
 
-Está en desarrollo (versión 0.4). Es un proyecto personal, hecho por gusto.
+Está en desarrollo (versión 0.4), en español, inglés y francés. Es un proyecto personal, hecho por gusto.
 
 ## Reconocimiento
 

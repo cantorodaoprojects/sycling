@@ -6,4 +6,7 @@
     <!-- La simulacion va optimizada tambien al probar: con 180 corredores se nota. -->
     <Optimize>true</Optimize>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Idiomas/*.json" LogicalName="idioma.%(Filename).json" />
+  </ItemGroup>
 </Project>

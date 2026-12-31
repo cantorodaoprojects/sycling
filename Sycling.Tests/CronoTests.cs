@@ -25,7 +25,7 @@ public class CronoTests
     public void En_la_individual_corres_solo_y_salen_todos_los_tiempos()
     {
         var crono = Correr("6-crono-individual");
-        Assert.Equal(1, crono.Directo.Participantes.Count);
+        Assert.Single(crono.Directo.Participantes);
         Assert.Equal(18, crono.Resultados().Count);
         Assert.True(crono.Resultados().All(l => l.TiempoS is > 1000 and < 3000));
         Assert.True(crono.Parcial(2) is not null);

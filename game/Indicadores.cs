@@ -1,5 +1,6 @@
 using Godot;
 using Sycling.Core;
+using static Sycling.Core.Textos;
 
 /// <summary>Corazon que late, rayos segun los vatios y un plato que gira con la cadencia.</summary>
 public partial class Indicadores : Control
@@ -41,7 +42,7 @@ public partial class Indicadores : Control
         }
         DrawColoredPolygon(corazon, color);
         DrawPolyline([.. corazon, corazon[0]], new Color(1, 0.3f, 0.3f), 1.2f, true);
-        DrawString(fuente, new Vector2(23, medio + 5), $"{_pulso:F0} ppm", fontSize: 13);
+        DrawString(fuente, new Vector2(23, medio + 5), Txt("unidad.pulso", _pulso), fontSize: 13);
 
         // Cinco rayos: uno mas por cada 1,3 W/kg.
         for (int i = 0; i < 5; i++)

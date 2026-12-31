@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using static Sycling.Core.Textos;
 
 namespace Sycling.Core;
 
@@ -36,7 +37,7 @@ public static class Simulador
         for (int paso = 0; !motor.Terminada; paso++)
         {
             if (paso > 864_000)
-                throw new DatosInvalidosException("Con ese plan no se termina la etapa en 24 horas.");
+                throw new DatosInvalidosException(Txt("error.plan24h"));
 
             bool segundo = paso % 10 == 0;
             if (segundo)   // las ordenes y las marchas se revisan una vez por segundo

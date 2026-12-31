@@ -1,6 +1,7 @@
 using Godot;
 using Sycling.Core;
 using Sycling.Datos;
+using static Sycling.Core.Textos;
 
 /// <summary>Pantalla de carrera: solo muestra datos y recoge ordenes. La simulacion esta en Core.</summary>
 public partial class Principal : Control
@@ -112,22 +113,22 @@ public partial class Principal : Control
             energia.AddChild(barra);
             return barra;
         }
-        _etapaBarra = Barra("Estamina", new Color(0.82f, 0.62f, 0.08f));
-        _reserva = Barra("Energía", new Color(0.78f, 0.18f, 0.14f));
+        _etapaBarra = Barra(Txt("barra.estamina"), new Color(0.82f, 0.62f, 0.08f));
+        _reserva = Barra(Txt("barra.energia"), new Color(0.78f, 0.18f, 0.14f));
         _indicadores = new Indicadores { CustomMinimumSize = new Vector2(280, 30) };
         energia.AddChild(_indicadores);
         columna.AddChild(energia);
 
         var botones = new HFlowContainer();
         columna.AddChild(botones);
-        Boton(botones, "Zoom (Z)", Key.Z);
-        Boton(botones, "Tiempo x1/x5/x20 (T)", Key.T);
-        Boton(botones, "Pausa (Espacio)", Key.Space);
-        Boton(botones, "Reiniciar (Intro)", Key.Enter);
-        Boton(botones, "Siguiente etapa (N)", Key.N);
-        Boton(botones, "Menú (Esc)", Key.Escape);
+        Boton(botones, Txt("boton.zoom"), Key.Z);
+        Boton(botones, Txt("boton.tiempo"), Key.T);
+        Boton(botones, Txt("boton.pausa"), Key.Space);
+        Boton(botones, Txt("boton.reiniciar"), Key.Enter);
+        Boton(botones, Txt("boton.siguiente"), Key.N);
+        Boton(botones, Txt("boton.menu"), Key.Escape);
 
-        var ayuda = Texto("1-9 tu equipo  0 tu corredor  clic: seguir  ·  Q W E órdenes  F agua  H geles  ·  V modo  ·  C posición  ·  D S A postura  ·  ↑↓ piñón  ·  P plato  ·  ←→ intensidad", 12);
+        var ayuda = Texto(Txt("carrera.ayuda"), 12);
         ayuda.Modulate = new Color(1, 1, 1, 0.65f);
         columna.AddChild(ayuda);
 
@@ -168,7 +169,7 @@ public partial class Principal : Control
 
     private void Dato(Container padre, string campo)
     {
-        var nombre = Texto(campo, 12);
+        var nombre = Texto(Txt("campo." + campo.ToLowerInvariant()), 12);
         nombre.Modulate = new Color(1, 1, 1, 0.65f);
         padre.AddChild(nombre);
         var valor = Texto("", 16);
@@ -290,20 +291,20 @@ public partial class Principal : Control
         double animo = Motivacion.Factor(_sel.Ciclista, _etapa);
         string motivacion = Motivacion.Nivel(animo) switch
         {
-            2 => "▲▲ muy alta",
-            1 => "▲ alta",
-            0 => "► normal",
-            -1 => "▼ baja",
-            _ => "▼▼ muy baja",
+            2 => Txt("anim.muyAlta"),
+            1 => Txt("anim.alta"),
+            0 => Txt("anim.normal"),
+            -1 => Txt("anim.baja"),
+            _ => Txt("anim.muyBaja"),
         };
         double frescura = _sel.Ciclista.Frescura;
-        string cuerpo = frescura > 0.99 ? "fresco" : frescura > 0.97 ? "algo cansado" : "cansado";
+        string cuerpo = frescura > 0.99 ? Txt("cuerpo.fresco") : frescura > 0.97 ? Txt("cuerpo.algo") : Txt("cuerpo.cansado");
         if (_depurar)
         {
             motivacion += $" ({(animo - 1) * 100:+0.0;-0.0;0} %)";
             cuerpo += $" ({(frescura - 1) * 100:0.0;-0.0;0} %)";
         }
-        return $"{_etapa.Nombre}  |  {_etapa.Temperatura:F0} °C  |  motivación {motivacion}  |  {cuerpo}";
+        return Txt("carrera.cabecera", _etapa.Nombre, _etapa.Temperatura, motivacion, cuerpo);
     }
 
     private Dictionary<int, Color>? _colores;
@@ -314,10 +315,10 @@ public partial class Principal : Control
     {
         var yo = _sel;
         int grupos = _peloton.Participantes.Where(p => p.LlegadaS is null).Select(p => p.Grupo).DefaultIfEmpty(1).Max();
-        if (yo.Grupo <= 1) return $"cabeza, {yo.EnGrupo} corredores";
+        if (yo.Grupo <= 1) return Txt("grupo.cabeza", yo.EnGrupo);
         double lider = _peloton.Participantes.Max(p => p.Estado.DistanciaM);
         double segundos = (lider - yo.Estado.DistanciaM) / Math.Max(3, yo.Estado.VelocidadMs);
-        return $"{yo.Grupo} de {grupos} ({yo.EnGrupo}), a {segundos:F0} s";
+        return Txt("grupo.otro", yo.Grupo, grupos, yo.EnGrupo, segundos);
     }
 
     private void PintarResultados()
@@ -336,15 +337,15 @@ public partial class Principal : Control
             _ => null,
         };
         var t = new System.Text.StringBuilder();
-        t.Append($"[b]META: {_etapa.Nombre}[/b]\n");
-        t.Append($"Media {_resumen.MediaKmh:F1} km/h  ·  {_resumen.VatiosMedios:F0} W  ·  {_resumen.PulsoMedio:F0} ppm\n\n");
-        string titulo = _tabla switch { 0 => "Etapa", 1 => "General", _ => "Equipos" };
-        t.Append($"[b]Clasificación: {titulo}[/b]   (G cambia)\n");
+        t.Append($"[b]{Txt("res.meta", _etapa.Nombre)}[/b]\n");
+        t.Append(Txt("res.media", _resumen.MediaKmh, _resumen.VatiosMedios, _resumen.PulsoMedio) + "\n\n");
+        string titulo = _tabla switch { 0 => Txt("res.etapa"), 1 => Txt("res.general"), _ => Txt("res.equipos") };
+        t.Append($"[b]{Txt("res.clasificacion", titulo)}[/b]   {Txt("res.cambia")}\n");
 
         if (filas is not null)
         {
             t.Append("[table=4]");
-            foreach (var titular in new[] { "Puesto", "Corredor", "Equipo", "Tiempo" })
+            foreach (var titular in new[] { Txt("res.puesto"), Txt("res.corredor"), Txt("res.equipo"), Txt("res.tiempo") })
                 t.Append($"[cell][b]{titular}[/b]    [/cell]");
             foreach (var p in filas)
             {
@@ -365,8 +366,8 @@ public partial class Principal : Control
         }
         _textoResultados.Text = t.ToString();
 
-        string siguiente = _numero + 1 < Etapas.Count ? "N: siguiente etapa    " : "FIN DE LA CARRERA    ";
-        _pie.Text = $"{siguiente}G: otra tabla    Intro: repetir etapa    Esc: menú\n{_fichero}";
+        string siguiente = (_numero + 1 < Etapas.Count ? Txt("res.siguiente") : Txt("res.fin")) + "    ";
+        _pie.Text = $"{siguiente}{Txt("res.pie")}\n{_fichero}";
     }
 
     /// <summary>Guarda los resultados en Documentos/SYCLING.</summary>
@@ -378,13 +379,13 @@ public partial class Principal : Control
             Directory.CreateDirectory(carpeta);
             var ruta = carpeta.PathJoin($"carrera-{_inicio:yyyyMMdd-HHmmss}.csv");
             var nombres = Etapas.Select(e => e.Nombre).ToList();
-            File.WriteAllText(ruta, _historial.Csv(System.Globalization.CultureInfo.CurrentCulture, nombres),
+            File.WriteAllText(ruta, _historial.Csv(Menu.Sistema, nombres),
                 System.Text.Encoding.UTF8);
-            _fichero = $"Resultados en {ruta}";
+            _fichero = Txt("res.guardado", ruta);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _fichero = $"No se han podido guardar los resultados: {ex.Message}";
+            _fichero = Txt("res.noGuardado", ex.Message);
         }
     }
 
@@ -400,19 +401,19 @@ public partial class Principal : Control
         _valores["Velocidad"].Text = $"{e.VelocidadMs * 3.6:F1} km/h";
 
         int puesto = _peloton.Clasificacion().ToList().IndexOf(yo) + 1;
-        _valores["Puesto"].Text = $"{puesto} de {_peloton.Participantes.Count}";
+        _valores["Puesto"].Text = Txt("carrera.puestoDe", puesto, _peloton.Participantes.Count);
         _valores["Grupo"].Text = TextoGrupo();
         if (_crono is not null)
         {
             // Contra el reloj no hay puesto en carretera: vale el ultimo parcial.
             var ultimo = Enumerable.Range(0, 3).Select(_crono.Parcial).LastOrDefault(x => x is not null);
-            _valores["Puesto"].Text = ultimo is { } u ? $"{u.Puesto} (parcial)" : "-";
-            _valores["Grupo"].Text = "contrarreloj";
+            _valores["Puesto"].Text = ultimo is { } u ? Txt("carrera.parcial", u.Puesto) : "-";
+            _valores["Grupo"].Text = Txt("carrera.contrarreloj");
         }
         _valores["Pendiente"].Text = $"{t.PendientePct:F1} %";
         string proximo = siguiente < _tramos.Count
-            ? $"{_tramos[siguiente].PendientePct:F1} % en {(_tramos[siguiente].InicioM - e.DistanciaM) / 1000:F2} km"
-            : "Meta";
+            ? Txt("carrera.siguienteRampa", _tramos[siguiente].PendientePct, (_tramos[siguiente].InicioM - e.DistanciaM) / 1000)
+            : Txt("carrera.meta");
         _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {motor.LongitudM / 1000:F2} km";
         _valores["Tiempo"].Text = $"{TimeSpan.FromSeconds(e.TiempoS):hh\\:mm\\:ss}  x{Escalas[_escala]}";
         _etapaEntera.Mostrar(_tramos, e.DistanciaM,
@@ -428,20 +429,20 @@ public partial class Principal : Control
             _refresco = ahora;
         }
         var curva = Curvas.De(_tramos).FirstOrDefault(c => c.PosicionM > e.DistanciaM);
-        string textoCurva = e.Frenando ? "FRENANDO"
+        string textoCurva = e.Frenando ? Txt("carrera.frenando")
             : curva is null ? "-"
-            : $"{Math.Abs(curva.Giro):F0}° en {curva.PosicionM - e.DistanciaM:F0} m, {Curvas.Velocidad(curva, _sel.Ciclista.Atributos.Habilidad) * 3.6:F0} km/h";
+            : Txt("carrera.curvaDatos", Math.Abs(curva.Giro), curva.PosicionM - e.DistanciaM, Curvas.Velocidad(curva, _sel.Ciclista.Atributos.Habilidad) * 3.6);
         _resultados.Visible = _motor.Terminada;
         if (_motor.Terminada) PintarResultados();
         _cerca.Leyenda =
         [
-            $"Lo siguiente: {proximo}",
-            textoCurva == "FRENANDO" ? "FRENANDO" : $"Curva: {textoCurva}",
+            Txt("carrera.loSiguiente", proximo),
+            e.Frenando ? textoCurva : Txt("carrera.curva", textoCurva),
         ];
         _etapaBarra.Mostrar(motor.EnergiaRestante);
         _indicadores.Mostrar(e, _sel.Ciclista.PesoKg);
         _reserva.Mostrar(e.ReservaJ / Fisiologia.ReservaMaxima(_sel.Ciclista));
-        _aviso.Text = _motor.Terminada ? "META"
-            : _pausa ? $"{Cabecera()}  |  En pausa: pulsa Espacio." : Cabecera();
+        _aviso.Text = _motor.Terminada ? Txt("carrera.metaAviso")
+            : _pausa ? Txt("carrera.enPausa", Cabecera()) : Cabecera();
     }
 }

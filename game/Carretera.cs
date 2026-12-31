@@ -1,5 +1,6 @@
 using Godot;
 using Sycling.Core;
+using static Sycling.Core.Textos;
 
 /// <summary>
 /// La carretera vista desde arriba. La camara sigue al corredor seleccionado, que
@@ -255,9 +256,9 @@ public partial class Carretera : Control
         }
         DrawString(fuente, o + new Vector2(38, 72), $"{_viento.Velocidad:F0} km/h", fontSize: 12, modulate: tono);
         double cara = _viento.DeCara(_rumbo), lateral = _viento.Lateral(_rumbo);
-        string tipo = lateral > Math.Abs(cara) ? "de costado" : cara > 0 ? "en contra" : "a favor";
+        string tipo = lateral > Math.Abs(cara) ? Txt("viento.costado") : cara > 0 ? Txt("viento.contra") : Txt("viento.favor");
         DrawString(fuente, o + new Vector2(10, 88), tipo, fontSize: 11);
         if (Depurar)
-            DrawString(fuente, o + new Vector2(10, 102), $"ahorra {(1 - Peloton.Abrigo(1, 15, lateral)) * 100:F0} %", fontSize: 11);
+            DrawString(fuente, o + new Vector2(10, 102), Txt("viento.ahorra", (1 - Peloton.Abrigo(1, 15, lateral)) * 100), fontSize: 11);
     }
 }

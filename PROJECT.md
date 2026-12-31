@@ -1,274 +1,205 @@
 # SYCLING
 
-Videojuego de ciclismo cuyo punto fuerte es la simulación.
+Videojuego y simulador de ciclismo en carretera cuyo punto fuerte es la simulación, en especial la gestión del esfuerzo del ciclista. Proyecto personal: el autor diseña y prueba; el código lo escribe Claude.
 
-## 1. Objetivo de la versión 0.1
+- [Cómo se trabaja](#cómo-se-trabaja) · [Tecnología](#tecnología) · [Modelo de juego](#modelo-de-juego) · [Versiones](#versiones) · [Features deseadas](#features-deseadas)
 
-Terminar una etapa en solitario, sin rivales, controlando desarrollo, intensidad y postura, y viendo velocidad, cadencia, vatios, pulsaciones y energía, con viento desde el principio.
+## Cómo se trabaja
 
-**Fuera de la 0.1:** IA de rivales, carreras por etapas, gráficos 3D, carrera deportiva, multijugador.
+- Pasos cortos y jugables, con versiones planificadas antes de empezar.
+- `main` siempre compila y pasa las pruebas. Cada paso va en su rama (p. ej. `v04-paso-9-idiomas`).
+- Al terminar un paso: `git merge --no-ff`, etiqueta, `push` y borrar la rama.
+- Etiquetas: pasos de la 0.1 `v0.0.x`, de la 0.2 `v0.1.x`, de la 0.3 `v0.2.x`, de la 0.4 `v0.3.x`. Cada versión cierra con `vX.Y.0`.
+- Regla principal: toda la simulación vive en `Sycling.Core`, sin depender de Godot, para probarla sin abrir el juego.
 
-## 2. Tecnología
+## Tecnología
 
 | Área | Elección |
 |---|---|
 | Motor | Godot 4.8 (versión .NET) |
 | Lenguaje | C# sobre .NET 10 |
-| Gráficos | 2D de Godot: perfil de altimetría y vista lateral |
-| Audio | El integrado en Godot |
-| Datos | Ficheros JSON; SQLite cuando haya carreras y temporadas |
+| Gráficos | 2D de Godot |
+| Audio | El integrado en Godot (`.ogg` en `data/musica`) |
+| Datos | SQLite; `data/` solo aporta los datos de partida |
+| Idiomas | `Sycling.Core/Idiomas/*.json` (es, en, fr) |
 | Pruebas | xUnit |
-| Control de versiones | Git |
-| Sistema | Windows |
-
-### Estructura
+| Sistema | Windows (ejecutable con `exportar.ps1`) |
 
 ```
-sycling/
-  Sycling.Core/    simulación en C# puro, sin depender de Godot
-  Sycling.Tests/   pruebas de la física y la fisiología
-  Sycling.Cli/     simula una etapa en consola y exporta CSV
-  game/            proyecto Godot (solo interfaz y dibujo)
-  data/            etapas y ciclistas en JSON
+Sycling.Core/    simulación: física, fisiología, pelotón, IA, cronos, textos
+Sycling.Datos/   base de datos, generador de equipos y convocatorias
+Sycling.Tests/   pruebas
+Sycling.Cli/     consola: simular una etapa, sprint de ejemplo y ver equipos (en español)
+game/            interfaz en Godot
+data/            etapas, ciclista y planes de partida
 ```
 
-Regla principal: toda la simulación vive en `Core`. Así se puede probar y ajustar sin abrir el juego.
+### Idiomas
+- Ningún texto visible se escribe en el código: se usa `Txt("clave")` y la clave existe en los tres ficheros (hay una prueba que lo exige).
+- Para añadir un idioma: copiar `es.json`, traducirlo y sumarlo a `Textos.Disponibles`.
+- Los nombres que están en la base de datos (etapas, carreras, equipos, corredores) no se traducen.
 
-## 3. Modelo de juego
+## Modelo de juego
 
-### 3.1 Controles
-- **Platos:** 38 / 54.
-- **Piñones (12v, 10-30):** 10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30.
-- **Intensidad:** 1 a 10.
-- **Postura:** de pie, sentado, acoplado.
-- **Modo de prueba de rebufo:** solo/tirando, a rueda de uno, en grupo (sin rivales reales).
-- **Tiempo:** x1, x5, x20 y pausa.
+Estado actual. Los números son de partida y se ajustarán al balancear.
 
-### 3.2 Intensidad (valores iniciales, a ajustar)
-
-La intensidad es el esfuerzo pedido, como % de la potencia umbral (FTP) del ciclista.
+### Controles
+- Platos 38/54 y piñones 10-30 (10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 27, 30). Metros por pedalada = plato / piñón × 2,105.
+- Intensidad 1 a 10 y postura (de pie, sentado, acoplado). Tiempo x1, x5, x20 y pausa.
 
 | Nivel | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| % FTP | 45 | 55 | 65 | 75 | 85 | 95 | 105 | 130 | 190 | máximo |
+| % del umbral | 45 | 55 | 65 | 75 | 85 | 95 | 105 | 130 | 190 | máximo |
 
-La potencia real puede ser menor que la pedida por fatiga, energía agotada o cadencia inadecuada.
+- Cadencia cómoda: sentado 80-100 rpm, de pie 60-90, sprint 90-120. Por encima de 130 no se pedalea. Fuera del rango se pierde potencia y sube el coste.
+- Cadencia y potencia cambian de forma progresiva.
 
-### 3.3 Desarrollo y cadencia
-- Metros por pedalada = plato / piñón × 2,105 m (rueda).
-- Cadencia = velocidad / metros por pedalada.
-- Rango cómodo sentado: 80-100 rpm. De pie: 60-90 rpm. En nivel 10 (sprint): 90-120 rpm. Por encima de 130 rpm no se puede pedalear (rueda libre).
-- Fuera del rango se pierde potencia y sube el coste. Esto es lo que da sentido a cambiar de marcha.
-
-### 3.4 Postura
-
-| Postura | CdA inicial (m²) | Efecto |
-|---|---|---|
-| Sentado | 0,32 | Referencia |
-| Acoplado | 0,26 | Más aerodinámico, algo menos de potencia |
-| De pie | 0,40 | Más potencia máxima, más gasto |
-
-### 3.5 Física
-
+### Física
 ```
-v_aire  = v + viento · cos(dirección_viento − rumbo_del_tramo)
+v_aire  = v + viento · cos(dirección_viento − rumbo)
 P_rueda = v × (Crr·m·g·cosθ + m·g·sinθ + ½·ρ·CdA·v_aire·|v_aire| + m·a)
 P_pedal = P_rueda / 0,975
 ```
+- CdA: sentado 0,32; acoplado 0,26; de pie 0,40. Bici de crono: resistencia del aire × 0,85.
+- Crr: 0,0050 carretera pequeña, 0,0045 mediana, 0,0040 nacional. El aire pierde densidad con la altitud.
+- Rebufo: ahorra 30 % tras uno, 38 % tras 2-4, 45 % tras 5-14 y 50 % tras más; entero hasta 2 m, nada a 8 m, y el viento lateral lo reduce hasta la mitad.
+- Curvas (giro de 20° o más): velocidad según giro, carretera y habilidad, con frenado automático. En bajada, máximo de 60 a 100 km/h según habilidad.
 
-Rebufo (reducción de la resistencia del aire, valores iniciales): a rueda de uno 30 %, en grupo 45 %, tirando 0 %.
-
-El viento de cara frena, el de cola ayuda y depende del rumbo de cada tramo. El efecto del viento lateral (abanicos) se deja para cuando haya rivales.
-
-La rodadura (Crr) depende de la carretera: 0,0050 pequeña, 0,0045 mediana, 0,0040 nacional. El aire pierde densidad con la altitud.
-
-En los descensos se puede dejar de pedalear. La velocidad en curva la limitan el radio y la habilidad.
-
-### 3.6 Atributos del ciclista (0-100)
-
-| Atributo | Afecta a |
+### Ciclista
+| Atributo (0-100) | Afecta a |
 |---|---|
-| Escalador | Potencia sostenida en pendiente |
-| Rodador | Potencia sostenida en llano |
+| Escalador / Rodador | Potencia sostenida en subida / en llano: (2 + 3,5·atributo/100) W/kg |
 | Sprint | Potencia máxima |
-| Energía | Tamaño de la reserva anaeróbica (W') |
-| Resistencia | Cuánto baja la FTP con las horas |
-| Habilidad | Velocidad en curvas y descensos |
-| Recuperación | Recarga entre etapas (sin uso en 0.1) |
+| Energía | Tamaño de la barra de ataques |
+| Resistencia | Tamaño de la barra de etapa |
+| Habilidad | Curvas y descensos |
+| Recuperación | Cuánto descansa entre etapas |
 
-Además hacen falta **peso del ciclista** y **peso de la bici**, imprescindibles para la física.
+Además: peso, peso de la bici, forma (0-100), temperatura ideal, nacionalidad, edad, potencial (1-10) y aspecto (piel 4, pelo 3, vello facial, altura; de altura y peso salen 3 tallas y 2 complexiones).
 
-### 3.7 Energía
-Por encima de la FTP se gasta la reserva W'; por debajo se recarga poco a poco. Con la reserva a cero no se puede superar la FTP.
+### Energía y pulso
+- **Estamina (amarilla, etapa):** solo baja. Cerca del umbral cuesta vez y media; por encima, dos veces y media. Por debajo del 40 % se pierde hasta un 25 % de potencia.
+- **Energía (roja, ataques):** se gasta por encima del umbral y se recupera por debajo del 90 %. Con poca estamina no se llena del todo; casi vacía, cuesta hasta un 8 % más mantener el ritmo.
+- **Avituallamiento:** agua y sales (+35 % de ataques), geles (+15 % de etapa); cada 10 minutos como mucho y nunca en los últimos 5 km. El coche va tras cada grupo.
+- Pulso entre 120 y 190, con retraso de unos 30 s y deriva en esfuerzos largos.
+- **Motivación:** multiplica la potencia entre 0,95 y 1,04 según la forma y la temperatura. **Cansancio** entre etapas: hasta −6 %.
 
-### 3.8 Pulsaciones
-Rango unificado de 120 a 190. Suben y bajan con retraso respecto a la potencia (unos 30 segundos) y tienden a subir en esfuerzos largos.
+### Carrera y pelotón
+- Tiran unos pocos (4 o 5 de los equipos interesados, relevos de 30 s); los demás van en trenes de equipo. En los últimos 5 km suben los que se juegan el sprint. Nadie persigue a un compañero.
+- Colocación: cabeza, medio o cola. Al recolocarse se calculan vatios y gasto; si no alcanza, no se llega.
+- **Como ciclista:** conduces el tuyo y das órdenes (libre, tirar, proteger, avituallar). **Como equipo:** controlas a todos (automático o manual).
+- IA: la dificultad cambia cuándo deciden (reacción, ataques, caza, sprint), nunca las fuerzas. Papeles: líder, sprinter, escalador, rodador, gregario.
+- Niveles: 1 (18 ProTour + 2 invitados × 9 = 180), 2 (8 + 8 × 7 = 112), 3 (12 continentales × 6 = 72). Convocatoria una vez por carrera.
+- Clasificaciones: etapa, general y equipos (tres mejores). Mismo tiempo si se llega a menos de 3 s. CSV en `Documentos/SYCLING`.
+- Cronos: individual y por equipos (marca el cuarto), con tres puntos de control.
 
-### 3.9 Etapas
-
+### Etapas
 ```json
-{
-  "nombre": "Prueba 1",
+{ "nombre": "Prueba", "tipo": "EnLinea", "temperatura": 20, "region": "León", "mes": 6,
   "viento": { "velocidad": 18, "direccion": 270 },
-  "puntos": [
-    { "x": 0,    "y": 0,   "altitud": 50,  "carretera": 3 },
-    { "x": 2000, "y": 0,   "altitud": 55,  "carretera": 3 },
-    { "x": 3500, "y": 800, "altitud": 160, "carretera": 1 }
-  ]
-}
+  "puntos": [ { "x": 0, "y": 0, "altitud": 50, "carretera": 3 } ] }
 ```
+- `x`, `y`, `altitud` en metros. `carretera`: 1 pequeña, 2 mediana, 3 nacional, para el tramo que empieza en el punto.
+- `direccion` del viento: desde dónde sopla (0 = norte; 90 = este). Constante en toda la etapa.
+- `tipo`: `EnLinea`, `CronoIndividual` o `CronoEquipos`.
+- En el editor se escriben como segmentos: `km; pendiente; rumbo; carretera`.
 
-- `x`, `y` y `altitud` en metros.
-- `carretera`: 1 pequeña, 2 mediana, 3 nacional. El tipo de un punto se aplica al tramo que empieza en él.
-- `viento`: velocidad en km/h y dirección **desde** la que sopla, en grados (0 = norte, eje +y; 90 = este, eje +x). En la 0.1 es constante durante toda la etapa.
-- Las etapas de prueba las genera Claude.
-- De cada par de puntos salen la distancia, la pendiente y el giro respecto al tramo anterior.
+## Versiones
 
-### 3.10 Planes de carrera (simulador de consola)
+### Versión 0.1: terminar una etapa en solitario ✔
 
-`data/planes/*.json`: lista de órdenes, cada una válida desde su `desdeKm`, con `intensidad`, `postura`, `rebufo` y, si se quiere, `plato` y `pinon`. Sin ellos, el simulador elige la marcha para mantener la cadencia (solo en el simulador, no en el juego).
+#### Contexto de la versión
+Una etapa sin rivales, controlando desarrollo, intensidad y postura, viendo velocidad, cadencia, vatios, pulsaciones y energía, con viento desde el principio. Quedaban fuera: IA de rivales, carreras por etapas, 3D, carrera deportiva y multijugador.
 
-### 3.11 Curvas y descensos
+Decisiones: viento incluido; avituallamiento más adelante, por estrategia e interactividad; frenado automático (manual solo si se pide); importar recorridos GPX más adelante y con poca prioridad; las etapas de prueba las genera Claude. El rebufo se probaba con un selector (solo, a rueda, en grupo).
 
-Hay curva donde dos tramos se unen con un giro de 20° o más. La velocidad de paso depende del giro, de la carretera y de la habilidad, y el frenado es automático. En bajada, la habilidad limita también la velocidad máxima (de 60 a 100 km/h).
+#### Pasos de desarrollo
+- [x] 0. Preparación: .NET 10, Godot 4.8 .NET, Git y estructura.
+- [x] 1. Modelos, cargados desde JSON y validados.
+- [x] 2. Física con paso de tiempo fijo (250 W, 78 kg: unos 37 km/h en llano y 13 km/h al 8 %).
+- [x] 3. Fisiología: intensidad, cadencia, reserva, fatiga y pulso.
+- [x] 4. Simulador de consola con planes (`data/planes/*.json`: órdenes por km con intensidad, postura, rebufo y, opcionalmente, marcha) y CSV.
+- [x] 5. Interfaz mínima en Godot.
+- [x] 6. Dibujo de la etapa.
+- [x] 7. Curvas y descensos.
+- [x] 8. Tres etapas, resultados y ejecutable para Windows.
 
-## 4. Pasos de desarrollo
+### Versión 0.2: correr contra otros ✔
 
-- [x] **0. Preparación.** Instalar .NET 10, Godot 4.8 .NET y Git; crear la estructura (`game/` se crea en el paso 5).
-  *Hecho cuando:* compila y pasa una prueba vacía.
-- [x] **1. Modelos.** Ciclista, bicicleta, etapa, tramo, controles y estado.
-  *Hecho cuando:* se cargan desde JSON y se rechazan datos erróneos.
-- [x] **2. Física.** Velocidad a partir de potencia, pendiente y postura, con paso de tiempo fijo.
-  *Hecho cuando:* con 250 W, 78 kg totales y sentado salen unos 37 km/h en llano y 13 km/h al 8 % sin viento, y el viento de cara y de cola cambian el resultado según el rumbo.
-- [x] **3. Fisiología.** Intensidad, cadencia, W', fatiga y pulsaciones.
-  *Hecho cuando:* un sprint vacía la reserva y después se recupera.
-- [x] **4. Simulador de consola.** Recorrer una etapa con órdenes fijas y exportar CSV.
-  *Hecho cuando:* los tiempos y las gráficas resultan creíbles.
-- [x] **5. Interfaz mínima.** Controles, datos en pantalla y atajos de teclado.
-  *Hecho cuando:* se puede pedalear y cambiar de marcha en tiempo real.
-- [x] **6. Dibujo de la etapa.** Perfil, posición, pendiente actual y próxima.
-- [x] **7. Curvas y descensos.** Límite de velocidad según radio y habilidad.
-- [x] **8. Ajuste y cierre.** Tres etapas (llana, media montaña, montaña), pantalla de resultados y ejecutable para Windows.
+#### Contexto de la versión
+8 equipos de 6 corredores; el jugador maneja uno. Menú con carrera por etapas, opciones y salir (la carrera profesional, desactivada). Vista 2D del pelotón.
 
-## 5. Decisiones
+#### Pasos de desarrollo
+- [x] 1. Afinar la base: energía, transiciones, curvas y motivación.
+- [x] 2. Base de datos SQLite.
+- [x] 3. Menú principal y opciones (resolución, música).
+- [x] 4. Pelotón y rebufo según la posición.
+- [x] 5. Vista de carrera: grupos, distancias y tu corredor.
+- [x] 6. IA de rivales: 6a rebufo por distancia, viento lateral, huecos al atacar y carriles; 6b decisiones, sprint y dificultad.
+- [x] 7. Carrera por etapas: selección, recuperación, clasificaciones y exportación.
 
-- **Viento:** incluido en la 0.1.
-- **Avituallamiento:** más adelante, para añadir estrategia e interactividad.
-- **Frenos:** frenado automático en la 0.1; manual solo si se pide más adelante.
-- **Importar recorridos (GPX):** más adelante, poco prioritario.
+### Versión 0.3: interfaz, editor y calendario ✔
 
-## 6. Flujo de Git
+#### Contexto de la versión
+Mandar sobre todo el equipo con una pantalla más clara: menos datos arriba, sin metros de desarrollo, transmisión dibujada, carreteras según su tipo y base de datos editable.
 
-- `main` siempre compila y pasa las pruebas.
-- Cada paso en su rama (`paso-2-fisica`), con commits pequeños.
-- Al terminar: `git merge --no-ff`, etiqueta (`v0.0.2`, `v0.0.3`...) y borrar la rama. `v0.1.0` cuando se pueda terminar una etapa en el juego.
+#### Pasos de desarrollo
+- [x] 1. Pantalla despejada; perfil de la etapa y «lo que viene» uno al lado del otro.
+- [x] 2. Panel del equipo y órdenes; platos, cadena y piñones.
+- [x] 3. Carretera: tipos de vía, curvas y rosa de los vientos.
+- [x] 4. Editor de equipos, ciclistas y etapas; la base de datos manda.
+- [x] 5. Calendario y carreras; veleta e iconos; porcentajes solo en depuración (F3).
 
-## 7. Versión 0.2: correr contra otros
+### Versión 0.4: un pelotón de verdad (en curso)
 
-8 equipos de 6 corredores; el jugador maneja uno. Etiquetas `v0.1.x` por paso y `v0.2.0` al cerrar.
+#### Contexto de la versión
+40 equipos inventados, pelotones de hasta 180, comportamiento de equipo, dos energías, avituallamiento, cronos y varios idiomas.
 
-- [x] **1. Afinar la base:** energía, transiciones, curvas y motivación.
-- [x] **2. Base de datos (SQLite):** equipos, ciclistas, etapas y carreras; importar los JSON.
-- [x] **3. Menú principal:** carrera por etapas, opciones (resolución, música) y salir. Carrera profesional, desactivada.
-- [x] **4. Pelotón:** corredores en carretera y rebufo según la posición.
-- [x] **5. Vista de carrera (2D):** pelotón, grupos, distancias y tu corredor.
-- [ ] **6. IA de rivales:** ritmo, relevos, ataques, sprint y ahorro.
-  - [x] 6a. Rebufo según la distancia, viento lateral, huecos al atacar y carriles.
-  - [x] 6b. Decisiones de la IA, sprint final y dificultad (fácil, normal, difícil). Los rivales usan la misma física que el jugador: cambia su inteligencia, no sus fuerzas.
-- [x] **7. Carrera por etapas:** selección, recuperación, clasificaciones y exportación.
+#### Pasos de desarrollo
+- [x] 1. Base de datos ampliada: 18 ProTour y 22 Continental, plantillas sin límite, dos colores y maillot; nacionalidad (más y mejores de las grandes naciones), edad, potencial y aspecto, generados por `Generador`.
+- [x] 2. Niveles, convocatorias y calendario con filtro (un día, vueltas, grandes vueltas).
+- [x] 3. Gran pelotón (unido al 4).
+- [x] 4. Pelotón realista.
+- [x] 5. Dos barras de energía.
+- [x] 6. Avituallamiento y los dos modos de juego; indicadores de pulso y potencia.
+- [x] 7. Interfaz de gestión: seguir a cualquier corredor, estrella en los líderes rivales, barras Estamina y Energía, pulso, vatios, cadencia, ficha e iconos.
+- [x] 8. Cronos y cuatro etapas más largas, con curvas también subiendo.
+- [x] 9. Idiomas (español, inglés y francés), orden de este documento y avisos de las pruebas.
+- [ ] 10. Puntos UCI, clasificaciones de montaña y por puntos, y ajuste final. El autor dará sus criterios antes de empezar.
 
-### Colocación en el grupo (paso 4)
+## Features deseadas
 
-- El jugador elige cabeza, medio o cola, y si da relevos o va a rueda.
-- Mientras cambia de sitio se ignoran su intensidad y desarrollo: el juego usa lo necesario, calcula vatios y gasta energía. Si no le alcanza, no llega.
-- A rueda se sigue el ritmo automáticamente; si va demasiado exigido, se descuelga. Dando relevos manda su intensidad.
-
-### Motivación
-
-Multiplica la potencia entre 0,95 y 1,04 según la forma del ciclista y la diferencia entre la temperatura de la etapa y su temperatura ideal.
-
-## 8. Para la 0.3 y después
-
-- **Motivación dinámica:** durante la etapa, una parte calculada (la actual) más una parte aleatoria, para producir resultados inesperados.
-- Editor completo de la base de datos, calendario, órdenes de equipo, mejores gráficos o 3D y carrera profesional.
-
-### Interfaz (primeros pasos de la 0.3)
-
-- Seleccionar cualquier corredor del equipo en el panel lateral y ver sus datos.
-- Bajo su ficha: modo manual o automático y postura. Marcha e intensidad en un panel activo solo en manual, con dibujo de platos, cadena y piñones. Sin los metros de desarrollo.
-- Resultados con todo el pelotón, clasificación por etapa y general.
-- Diferencias visuales y de colocación según el tipo de carretera.
-
-## 9. Visión (anotado para más adelante)
-
-### Pantalla de carrera (0.3)
-- Menos espacio arriba y letra más pequeña. Marcha, posición, intensidad, pulsaciones y cadencia pasan al lateral (abajo o bajo la ficha del ciclista).
-- Un solo perfil (unos 2/3 del alto actual de los dos): la etapa entera y, superpuesto a la derecha, "lo que viene", con la siguiente pendiente y curva. En el final de etapa se mueve a la izquierda para no tapar los grupos.
-
-### Vista 2D (sin prioridad para el 3D)
-- Carreteras distintas según su tipo y curvas visibles.
-- Laterales con edificios, árboles, campos, rocas en montaña y público (junto a edificios y en subidas, no en bajadas).
-- Rosa de los vientos, que sustituye a los datos de viento y ayuda a ver cuánto sirve el rebufo.
-- Elegir entre vista cenital, lateral y quizá isométrica. Pendiente: pixel-art o cartoon.
-- Aspecto de los ciclistas: color de equipo, 3 tamaños según peso, 3 tonos de piel y de pelo, barba.
-
-### Energía y avituallamiento
-- Energía de etapa y energía de ataques; los ataques gastan también la de etapa.
-- Avituallamiento de agua/sales y geles, que recupera cada una de forma distinta.
-- El ciclista baja al coche (un coche tras cada grupo) y reparte a sus compañeros al remontar.
-
-### Carrera profesional (manager)
-- Estado de forma, calendario y cansancio acumulado en la temporada.
-- Fichajes, salarios y contratos.
-- Entrenamientos, algunos con dopaje: corredor "corrupto" y descalificable en los controles (ganador de etapa y quizá los 10 primeros de la general).
-
-### Balance (cuando haya muchas partidas jugadas)
-- Comparar las tres dificultades y ajustar la IA.
-- Decidir la longitud de las etapas: las cortas van bien para partidas rápidas; para etapas largas habrá que revisar energía, fatiga y avituallamiento.
-
-## 10. Versión 0.3: interfaz, editor y calendario
-
-Etiquetas `v0.2.x` por paso y `v0.3.0` al cerrar.
-
-- [x] **1. Pantalla despejada:** datos arriba reducidos, tus datos en el lateral y un solo perfil con "lo que viene" superpuesto.
-- [x] **2. Panel del equipo:** órdenes a los seis (manual o automático, postura, marcha e intensidad) y dibujo de platos, cadena y piñones. Las teclas actúan sobre el seleccionado.
-- [x] **3. Carretera:** tipos de vía, curvas visibles y rosa de los vientos.
-- [x] **4. Editor:** equipos, ciclistas y etapas. La base de datos pasa a mandar sobre los ficheros de `data`.
-- [x] **5. Carreras y calendario:** carreras de uno o varios días con fecha; crear y borrar. Rosa de los vientos con veleta e iconos; motivación sin porcentajes (F3 los muestra).
-
-### Ideas de futuro (carrera profesional)
-
-- Edad de los ciclistas y proyección (1-10) dinámica: mejora con buenos resultados; empeora con lesiones, dopaje o malos resultados UCI.
-- Clasificación UCI de temporada, con puntos por etapas y generales.
-- Carreras de un día, de varios días y las tres grandes.
-- Clasificaciones de la montaña y por puntos en las etapas.
-- Energía en dos barras bajo cada corredor: etapa (amarilla) y ataques (roja), en lugar del porcentaje.
-- Movimientos del pelotón: que tiren unos pocos y el resto vaya a rueda; ahora se mueven como un rebaño.
-- Cronos individuales y por equipos.
-
-## 11. Versión 0.4
-
-Etiquetas `v0.3.x` por paso y `v0.4.0` al cerrar.
-
-- [x] **1. Base de datos ampliada:** 18 equipos ProTour y 22 Continental, plantillas sin límite, dos colores y diseño de maillot; corredores con nacionalidad, edad, potencial y aspecto. Datos generados (`Generador`).
-- [x] **2. Niveles y convocatorias:** nivel 1 (18 ProTour + 2 invitados, 9 por equipo), nivel 2 (8 + 8, 7) y nivel 3 (12 continentales, 6). Convocatoria una vez por carrera. Calendario con filtro por tipo.
-- [x] **3. Gran pelotón:** fluidez con 180 corredores (unido al paso 4).
-- [x] **4. Pelotón realista:** tiran pocos, trenes de equipo, el resto a rueda.
-- [x] **5. Dos barras de energía:** etapa (amarilla), que solo baja y con poca quita potencia; y ataques (roja), que se recupera rodando suave. Atacar gasta de las dos. La IA la tiene en cuenta.
-- [x] **6. Avituallamiento:** agua y sales (barra de ataques), geles (barra de etapa), coche tras cada grupo y reparto al remontar. Dos modos: como ciclista (órdenes al equipo) o como equipo (control de todos). Indicadores de pulso y potencia.
-- [x] **7. Interfaz de gestión en carrera:** seguir a cualquier corredor (teclas o clic), líderes rivales con estrella, barras Estamina y Energía, indicadores de pulso, vatios y cadencia, ficha enmarcada e iconos.
-- [x] **8. Cronos** individuales y por equipos, con tres puntos de control. Cuatro etapas nuevas, más largas y con curvas también subiendo.
-- [ ] **9. Puntos UCI y clasificaciones** (montaña, puntos) y ajuste final.
-
-Los maillots y el aspecto se guardan, pero se dibujarán cuando lleguen los gráficos. A futuro: generar bases de fantasía desde el juego.
-
-Idea de futuro (gráficos): la animación del ciclista cambia con el esfuerzo y las pulsaciones (enseña los dientes, se mueve más sobre la bici...).
-
-Referencia para los gráficos futuros: estilo Super Tour 3, intentando mejorarlo.
-
-Pendiente para más adelante: las barras de un rival solo se verán si un corredor tuyo lo está observando (ahora se ven siempre).
-
-### Para revisar la IA y el balance (requiere análisis y pasos propios)
-- Energía: en los puertos muchos llegan casi vacíos solo por seguir.
+### Engine y mecánicas
+- En los puertos muchos llegan casi sin energía solo por seguir: revisar el balance.
 - En automático, quien no tenga ritmo (sobre todo un gregario) debe descolgarse antes de vaciarse.
+- Comparar las tres dificultades y ajustar la IA cuando haya muchas partidas jugadas.
+- Motivación dinámica: la parte calculada de ahora más una parte aleatoria durante la etapa, para resultados inesperados.
+- Longitud de las etapas: las cortas sirven para partidas rápidas; las reales (150 km) piden revisar energía, fatiga y avituallamiento.
 - Carreteras con trazado curvo de verdad, no solo esquinas redondeadas.
+- Frenado manual en los descensos.
+- Importar recorridos (GPX).
+
+### Interfaz
+- Rediseñar el panel de órdenes (libre, tirar, proteger…).
+- Las barras de un rival solo visibles si un corredor tuyo lo observa (ahora se ven siempre).
+
+### Gráficos
+- El 2D es la vista principal; el 3D no es prioridad. Referencia: Super Tour 3, mejorándolo.
+- Vistas cenital, lateral y quizá isométrica. Pendiente decidir pixel-art o cartoon.
+- Laterales con edificios, árboles, campos, rocas en montaña y público (junto a edificios y en subidas, no en bajadas).
+- Maillots con sus dos colores y diseño.
+- Ciclistas según su aspecto y talla (se dibujarán en el hueco de la ficha).
+- Animación según esfuerzo y pulsaciones: enseñar los dientes, moverse más sobre la bici.
+
+### Carrera profesional
+- Calendario de temporada, carreras de un día, de varios días y las tres grandes.
+- Clasificación UCI de temporada, con puntos por etapas y generales según el nivel.
+- Clasificaciones de montaña y por puntos.
+- Edad y proyección dinámica (1-10): mejora con buenos resultados; empeora con lesiones, dopaje o malos resultados.
+- Estado de forma y cansancio acumulado en la temporada, según las etapas y la energía con la que se llega.
+- Fichajes, salarios y contratos.
+- Entrenamientos, algunos con dopaje: corredor «corrupto», descalificable en los controles (ganador de etapa y quizá los 10 primeros de la general).
+
+### Datos y otros
+- Generar distintas bases de datos de fantasía desde el juego.
+- Multijugador.

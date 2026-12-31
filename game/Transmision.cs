@@ -1,5 +1,6 @@
 using Godot;
 using Sycling.Core;
+using static Sycling.Core.Textos;
 
 /// <summary>Platos, cadena, pinones e intensidad del corredor seleccionado.</summary>
 public partial class Transmision : Control
@@ -48,7 +49,7 @@ public partial class Transmision : Control
         DrawString(fuente, new Vector2(Size.X - 58, medio + 5), $"{_controles.Plato} x {_controles.Pinon}", fontSize: 15);
 
         // Intensidad: diez casillas.
-        DrawString(fuente, new Vector2(0, 96), "Intensidad", fontSize: 12);
+        DrawString(fuente, new Vector2(0, 96), Txt("transmision.intensidad"), fontSize: 12);
         for (int i = 0; i < 10; i++)
             DrawRect(new Rect2(72 + i * 19, 86, 16, 12), i < _controles.Intensidad ? encendido : new Color(0.2f, 0.2f, 0.23f));
     }

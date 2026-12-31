@@ -1,4 +1,5 @@
 using System.Globalization;
+using static Sycling.Core.Textos;
 
 namespace Sycling.Core;
 
@@ -30,12 +31,12 @@ public static class Segmentos
             var campos = lineas[i].Split(';', StringSplitOptions.TrimEntries);
             double Numero(int n) =>
                 double.TryParse(campos[n].Replace(',', '.'), NumberStyles.Float, Punto, out var v) && double.IsFinite(v)
-                    ? v : throw new DatosInvalidosException($"Linea {i + 1}: \"{campos[n]}\" no es un numero.");
+                    ? v : throw new DatosInvalidosException(Txt("error.numero", i + 1, campos[n]));
 
             if (campos.Length != 4)
-                throw new DatosInvalidosException($"Linea {i + 1}: se esperan km; pendiente; rumbo; carretera.");
+                throw new DatosInvalidosException(Txt("error.campos", i + 1));
             double km = Numero(0), pendiente = Numero(1), rumbo = Numero(2) * Math.PI / 180;
-            if (km is <= 0 or > 300) throw new DatosInvalidosException($"Linea {i + 1}: km de 0 a 300.");
+            if (km is <= 0 or > 300) throw new DatosInvalidosException(Txt("error.km", i + 1));
             carretera = (TipoCarretera)(int)Numero(3);
 
             puntos.Add(new Punto { X = Math.Round(x, 1), Y = Math.Round(y, 1), Altitud = Math.Round(z, 1), Carretera = carretera });
@@ -43,7 +44,7 @@ public static class Segmentos
             y += km * 1000 * Math.Cos(rumbo);
             z += km * 10 * pendiente;
         }
-        if (puntos.Count == 0) throw new DatosInvalidosException("Escribe al menos un segmento.");
+        if (puntos.Count == 0) throw new DatosInvalidosException(Txt("error.sinSegmentos"));
         puntos.Add(new Punto { X = Math.Round(x, 1), Y = Math.Round(y, 1), Altitud = Math.Round(z, 1), Carretera = carretera });
         return puntos.ToArray();
     }

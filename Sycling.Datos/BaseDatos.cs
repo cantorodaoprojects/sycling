@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 using Sycling.Core;
+using static Sycling.Core.Textos;
 
 namespace Sycling.Datos;
 
@@ -100,11 +101,11 @@ public sealed class BaseDatos : IDisposable
     /// <summary>Crea la carrera, o la sustituye si ya hay una con ese nombre.</summary>
     public void GuardarCarrera(string nombre, int mes, int dia, IReadOnlyList<string> claves, int nivel = 3)
     {
-        if (nivel is < 1 or > 3) throw new DatosInvalidosException("El nivel va de 1 a 3.");
-        if (string.IsNullOrWhiteSpace(nombre)) throw new DatosInvalidosException("La carrera necesita un nombre.");
-        if (claves.Count == 0) throw new DatosInvalidosException("La carrera necesita al menos una etapa.");
+        if (nivel is < 1 or > 3) throw new DatosInvalidosException(Txt("error.nivel"));
+        if (string.IsNullOrWhiteSpace(nombre)) throw new DatosInvalidosException(Txt("error.carreraNombre"));
+        if (claves.Count == 0) throw new DatosInvalidosException(Txt("error.carreraEtapas"));
         if (mes is < 1 or > 12 || dia < 1 || dia > DateTime.DaysInMonth(2027, mes))
-            throw new DatosInvalidosException("Esa fecha no existe.");
+            throw new DatosInvalidosException(Txt("error.fecha"));
 
         using var transaccion = _conexion.BeginTransaction();
         Ejecutar("DELETE FROM carreras WHERE nombre = $a", nombre);
@@ -158,8 +159,8 @@ public sealed class BaseDatos : IDisposable
     public void GuardarEquipo(string? anterior, FichaEquipo e)
     {
         var nombre = e.Nombre.Trim();
-        Exigir(nombre.Length > 0, "El equipo necesita un nombre.");
-        Exigir(nombre == anterior || Equipos().All(x => x.Nombre != nombre), "Ya hay un equipo con ese nombre.");
+        Exigir(nombre.Length > 0, Txt("error.equipoNombre"));
+        Exigir(nombre == anterior || Equipos().All(x => x.Nombre != nombre), Txt("error.equipoRepetido"));
         if (anterior is null)
             Ejecutar("INSERT INTO equipos (nombre, color, color2, maillot, categoria, pais) VALUES ($a, $b, $c, $d, $e, $f)",
                 nombre, e.Color, e.Color2, (int)e.Maillot, (int)e.Categoria, e.Pais);
@@ -177,10 +178,10 @@ public sealed class BaseDatos : IDisposable
         var ficha = JsonSerializer.Serialize(ciclista);
         Carga.Ciclista(ficha);   // rechaza datos fuera de rango
         var corredores = Corredores();
-        Exigir(ciclista.Nombre.Trim().Length > 0, "El corredor necesita un nombre.");
-        Exigir(Equipos().Any(e => e.Nombre == equipo), "Elige un equipo.");
+        Exigir(ciclista.Nombre.Trim().Length > 0, Txt("error.corredorNombre"));
+        Exigir(Equipos().Any(e => e.Nombre == equipo), Txt("error.eligeEquipo"));
         Exigir(corredores.All(c => c.Dorsal == dorsal || c.Ciclista.Nombre != ciclista.Nombre),
-            "Ya hay un corredor con ese nombre.");
+            Txt("error.corredorRepetido"));
 
         int numero = dorsal ?? corredores.Select(c => c.Dorsal).DefaultIfEmpty(0).Max() + 1;
         Ejecutar("INSERT INTO ciclistas (dorsal, equipo_id, nombre, ficha) " +
@@ -199,7 +200,7 @@ public sealed class BaseDatos : IDisposable
         var carreras = Leer(
             "SELECT DISTINCT c.nombre FROM carreras c JOIN carrera_etapas x ON x.carrera_id = c.id " +
             "JOIN etapas e ON e.id = x.etapa_id WHERE e.clave = $a", f => f.GetString(0), clave);
-        Exigir(carreras.Count == 0, $"La etapa se usa en: {string.Join(", ", carreras)}. Borra antes la carrera.");
+        Exigir(carreras.Count == 0, Txt("error.etapaEnUso", string.Join(", ", carreras)));
         Ejecutar("DELETE FROM etapas WHERE clave = $a", clave);
     }
 
