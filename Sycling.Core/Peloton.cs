@@ -26,6 +26,7 @@ public sealed class Participante(int dorsal, string equipo, Ciclista ciclista, M
     public Viaje Viaje { get; internal set; }      // recado al coche
     public bool LlevaAgua { get; internal set; }
     public bool LlevaGeles { get; internal set; }
+    internal int SiguienteMeta;
     internal double ViajeS, ProximaAguaS, ProximoGelS;
 
     // Solo para los de tu equipo: lo que les ordenas.
@@ -52,6 +53,11 @@ public sealed partial class Peloton
     public IReadOnlyList<Participante> Participantes => _todos;
     public Participante Jugador { get; }
     public double TiempoS { get; private set; }
+
+    public IReadOnlyList<Meta> Metas { get; }
+    private readonly List<int>[] _pasos;
+    /// <summary>Dorsales en el orden en que han pasado por cada marca.</summary>
+    public IReadOnlyList<IReadOnlyList<int>> Pasos => _pasos;
     public double LongitudM => Jugador.Motor.LongitudM;
 
     /// <summary>Tus seis corredores, por dorsal.</summary>
@@ -89,6 +95,8 @@ public sealed partial class Peloton
         Dificultad dificultad = Dificultad.Normal, int semilla = 1)
     {
         _ia = new IA(dificultad, semilla);
+        Metas = Sycling.Core.Metas.De(etapa);
+        _pasos = Metas.Select(_ => new List<int>()).ToArray();
         foreach (var (dorsal, equipo, c) in corredores)
         {
             // Salida agrupada: cada uno unos metros mas adelante o atras.
@@ -170,6 +178,8 @@ public sealed partial class Peloton
                     Mover(p, suyos, new Ayuda(FactorAire(p, grupo)), dt);
                 else if (esprinta && p.Orden != OrdenEquipo.Proteger)
                     Lanzarse(p, grupo, 10, dt);
+                else if (!Contrarreloj && p != Jugador && !p.Manual && Disputa(p))
+                    Lanzarse(p, grupo, 1.5, dt);
                 else if (p.AtacaHastaS > TiempoS && p.Orden == OrdenEquipo.Libre)
                     Lanzarse(p, grupo, 1.7, dt);
                 else
@@ -189,8 +199,25 @@ public sealed partial class Peloton
             }
         }
         TiempoS += dt;
+        // Quien acaba de pasar por una marca; si varios, primero el mas adelantado.
+        foreach (var p in _todos.Where(Paso_).OrderByDescending(p => p.Estado.DistanciaM))
+            while (Paso_(p)) _pasos[p.SiguienteMeta++].Add(p.Dorsal);
         foreach (var p in _todos.Where(p => p.LlegadaS is null && p.Motor.Terminada))
             p.LlegadaS = TiempoS;
+    }
+
+    private bool Paso_(Participante p) =>
+        p.SiguienteMeta < Metas.Count && p.Estado.DistanciaM >= Math.Min(Metas[p.SiguienteMeta].Km * 1000, LongitudM - 0.01);
+
+    /// <summary>Los que disputan una marca cercana: sprinters la volante, escaladores la cima.</summary>
+    private bool Disputa(Participante p)
+    {
+        if (p.SiguienteMeta >= Metas.Count || p.Orden != OrdenEquipo.Libre || IA.Reserva(p) < 0.3) return false;
+        var meta = Metas[p.SiguienteMeta];
+        double falta = meta.Km * 1000 - p.Estado.DistanciaM;
+        return meta.Tipo == TipoMeta.Volante
+            ? falta < 250 && p.Papel == Papel.Sprinter
+            : falta < 400 && p.Papel is Papel.Escalador or Papel.Lider;
     }
 
     private List<Participante> Rotar(List<Participante> fila)

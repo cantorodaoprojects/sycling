@@ -226,18 +226,18 @@ public partial class Carretera : Control
         DrawString(fuente, rosa + Hacia(0) * 21 + new Vector2(-4, 4), "N", fontSize: 10, modulate: marfil);
 
         // Veleta aparte: mastil fijo, flecha que gira y gallo encima.
-        var eje2 = o + new Vector2(80, 36);
+        var eje2 = o + new Vector2(80, 43);
         var viene = Hacia(_viento!.Direccion);
         var hierro = new Color(0.45f, 0.82f, 1f);
-        DrawLine(eje2 + new Vector2(0, -12), eje2 + new Vector2(0, 16), sombra, 2);
-        var punta = eje2 + viene * 17;
-        DrawLine(eje2 - viene * 17, punta, hierro, 2, true);
+        DrawLine(eje2 + new Vector2(0, -19), eje2 + new Vector2(0, 17), sombra, 2);
+        var punta = eje2 + viene * 12;
+        DrawLine(eje2 - viene * 12, punta, hierro, 2, true);
         DrawColoredPolygon([punta + viene * 5, punta + viene.Orthogonal() * 4 - viene * 2, punta - viene.Orthogonal() * 4 - viene * 2], hierro);
-        DrawLine(eje2 - viene * 17, eje2 - viene * 21 + viene.Orthogonal() * 5, hierro, 2, true);
-        DrawLine(eje2 - viene * 17, eje2 - viene * 21 - viene.Orthogonal() * 5, hierro, 2, true);
+        DrawLine(eje2 - viene * 12, eje2 - viene * 15 + viene.Orthogonal() * 4, hierro, 2, true);
+        DrawLine(eje2 - viene * 12, eje2 - viene * 15 - viene.Orthogonal() * 4, hierro, 2, true);
 
         float mira = viene.X >= 0 ? 1 : -1;
-        Vector2 G(float x, float y) => eje2 + new Vector2(x * mira * 0.75f, y * 0.75f - 6);
+        Vector2 G(float x, float y) => eje2 + new Vector2(x * mira * 0.5f, y * 0.5f - 18);
         Vector2[] gallo = [G(-7, -12), G(-16, -26), G(-11, -26), G(-13, -31), G(-5, -24), G(-2, -18),
             G(4, -19), G(6, -27), G(11, -27), G(10, -18), G(5, -10), G(-2, -9)];
         DrawPolyline([.. gallo, gallo[0]], new Color(1f, 0.85f, 0.35f), 2, true);

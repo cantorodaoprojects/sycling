@@ -11,6 +11,8 @@ public sealed record Etapa
     public string Region { get; init; } = "";
     public int Mes { get; init; } = 6;
     public TipoEtapa Tipo { get; init; }
+    /// <summary>Metas volantes y puertos; sin ellas se sacan del perfil.</summary>
+    public Meta[]? Metas { get; init; }
 
     public IReadOnlyList<Tramo> Tramos()
     {

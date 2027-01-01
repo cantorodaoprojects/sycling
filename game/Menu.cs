@@ -85,6 +85,7 @@ public partial class Menu : Control
         var c = Nueva("SYCLING");
         Boton(c, Txt("menu.profesional"), null);
         Boton(c, Txt("menu.carreras"), _error == "" ? Calendario : null);
+        Boton(c, Txt("menu.ranking"), _error == "" ? Ranking : null);
         Boton(c, Txt("menu.opciones"), Opciones);
         Boton(c, Txt("menu.salir"), () => GetTree().Quit());
         if (_error != "") c.AddChild(Texto($"{Txt("menu.errorDatos")}\n{_error}", 16));
@@ -263,6 +264,42 @@ public partial class Menu : Control
         Boton(derecha, Txt("comun.volver"), Calendario);
     }
 
+    private void Ranking()
+    {
+        var c = Nueva(Txt("menu.ranking"));
+        var vista = new OptionButton();
+        vista.AddItem(Txt("res.corredor"));
+        vista.AddItem(Txt("res.equipos"));
+        c.AddChild(vista);
+        var texto = new RichTextLabel { BbcodeEnabled = true, CustomMinimumSize = new Vector2(620, 430) };
+        c.AddChild(texto);
+        IReadOnlyList<PremioUci> puntos;
+        using (var bd = Base()) puntos = bd.RankingUci();
+
+        void Pintar()
+        {
+            var filas = vista.Selected == 0
+                ? puntos.Select(p => (p.Nombre, p.Equipo, p.Puntos))
+                : puntos.GroupBy(p => p.Equipo).Select(g => (Nombre: g.Key, Equipo: "", Puntos: g.Sum(p => p.Puntos)))
+                    .OrderByDescending(x => x.Puntos);
+            var lineas = filas.Take(200).Select((f, i) =>
+                $"[cell]{i + 1}.    [/cell][cell]{f.Item1}    [/cell][cell]{f.Item2}    [/cell][cell]{f.Item3}[/cell]");
+            texto.Text = puntos.Count == 0 ? Txt("ranking.vacio") : "[table=4]" + string.Concat(lineas) + "[/table]";
+        }
+        vista.ItemSelected += _ => Pintar();
+        Pintar();
+
+        Button? nueva = null;
+        nueva = Boton(c, Txt("ranking.nueva"), () =>
+        {
+            // Pide confirmacion: se borran todos los puntos.
+            if (nueva!.Text != Txt("ed.seguro")) { nueva.Text = Txt("ed.seguro"); return; }
+            using (var bd = Base()) bd.NuevaTemporada();
+            Ranking();
+        });
+        Boton(c, Txt("comun.volver"), Principal);
+    }
+
     private void AbrirEditor()
     {
         _pantalla?.QueueFree();
@@ -283,8 +320,16 @@ public partial class Menu : Control
     {
         _pantalla?.QueueFree();
         var salida = Convocatoria.Carrera(_corredores, mios, carrera.Nivel, System.Environment.TickCount);
+        Puntuacion puntuacion;
+        using (var bd = Base()) puntuacion = new Puntuacion(bd.TablaPuntos());
         _pantalla = new Principal
         {
+            Nivel = carrera.Nivel, Puntuacion = puntuacion,
+            Premiar = premios =>
+            {
+                using var bd = Base();
+                bd.GuardarUci(carrera.Nombre, premios);
+            },
             Etapas = carrera.Etapas, Corredores = salida, Dorsal = dorsal, Dificultad = dificultad, ModoEquipo = modoEquipo, Salir = Principal,
         };
         AddChild(_pantalla);

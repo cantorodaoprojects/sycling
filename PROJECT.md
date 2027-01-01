@@ -93,6 +93,11 @@ Además: peso, peso de la bici, forma (0-100), temperatura ideal, nacionalidad, 
 - Clasificaciones: etapa, general y equipos (tres mejores). Mismo tiempo si se llega a menos de 3 s. CSV en `Documentos/SYCLING`.
 - Cronos: individual y por equipos (marca el cuarto), con tres puntos de control.
 
+### Metas y puntos
+- Cada etapa en línea tiene meta volante y cimas (HC, 1ª a 4ª según los metros que suben: 700, 450, 300, 150). Se sacan del perfil o se escriben en el editor.
+- Montaña: puntos en las cimas. Puntos: metas volantes y llegada (no en la crono por equipos).
+- Puntos UCI al acabar la carrera: nivel 1 de varios días (ProTour), clásicas y carreras de niveles 2 y 3 (semana), con factor 100/75/50 % por nivel. La tabla se edita en el editor.
+
 ### Etapas
 ```json
 { "nombre": "Prueba", "tipo": "EnLinea", "temperatura": 20, "region": "León", "mes": 6,
@@ -165,7 +170,7 @@ Mandar sobre todo el equipo con una pantalla más clara: menos datos arriba, sin
 - [x] 7. Interfaz de gestión: seguir a cualquier corredor, estrella en los líderes rivales, barras Estamina y Energía, pulso, vatios, cadencia, ficha e iconos.
 - [x] 8. Cronos y cuatro etapas más largas, con curvas también subiendo.
 - [x] 9. Idiomas (español, inglés y francés), orden de este documento y avisos de las pruebas.
-- [ ] 10. Puntos UCI, clasificaciones de montaña y por puntos, y ajuste final. El autor dará sus criterios antes de empezar.
+- [x] 10. Metas volantes y puertos, clasificaciones de montaña y por puntos, puntos UCI editables con clasificación acumulada, y veleta corregida. Cierra la 0.4.
 
 ## Features deseadas
 

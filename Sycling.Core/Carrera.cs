@@ -7,6 +7,8 @@ namespace Sycling.Core;
 public sealed record Llegada(int Dorsal, string Equipo, string Nombre, double TiempoS, double TrabajoJ);
 public sealed record Puesto(int Posicion, int Dorsal, string Equipo, string Nombre, double TiempoS);
 public sealed record PuestoEquipo(int Posicion, string Equipo, double TiempoS);
+public sealed record PuestoPuntos(int Posicion, int Dorsal, string Equipo, string Nombre, int Puntos);
+public sealed record PremioUci(string Nombre, string Equipo, int Puntos);
 
 /// <summary>Carrera por etapas: resultados, clasificaciones y cansancio acumulado.</summary>
 public sealed class Carrera
@@ -14,7 +16,63 @@ public sealed class Carrera
     private const double MismoTiempoS = 3;   // quien llega pegado al anterior marca su mismo tiempo
     private readonly SortedDictionary<int, IReadOnlyList<Llegada>> _etapas = new();
 
+    // Puntos de montana y de regularidad de cada etapa, por dorsal.
+    private readonly Dictionary<int, Dictionary<int, (int Montana, int Regularidad)>> _puntos = new();
+
     public int Disputadas => _etapas.Count;
+
+    /// <summary>
+    /// Reparte los puntos de una etapa ya registrada: segun el orden de paso por cada
+    /// marca y, si la meta puntua, segun la llegada.
+    /// </summary>
+    public void Puntuar(int etapa, IReadOnlyList<Meta> metas, IReadOnlyList<IReadOnlyList<int>> pasos,
+        bool puntuaMeta, Puntuacion tabla)
+    {
+        var puntos = new Dictionary<int, (int Montana, int Regularidad)>();
+        void Sumar(int dorsal, int montana, int regularidad)
+        {
+            var (m, r) = puntos.GetValueOrDefault(dorsal);
+            puntos[dorsal] = (m + montana, r + regularidad);
+        }
+        for (int i = 0; i < metas.Count; i++)
+        {
+            bool volante = metas[i].Tipo == TipoMeta.Volante;
+            for (int puesto = 0; puesto < pasos[i].Count; puesto++)
+                Sumar(pasos[i][puesto],
+                    volante ? 0 : tabla.Puntos($"puerto.{metas[i].Tipo}", puesto),
+                    volante ? tabla.Puntos("volante", puesto) : 0);
+        }
+        if (puntuaMeta)
+            foreach (var p in Etapa(etapa))
+                Sumar(p.Dorsal, 0, tabla.Puntos("meta", p.Posicion - 1));
+        _puntos[etapa] = puntos;
+    }
+
+    public IReadOnlyList<PuestoPuntos> Montana(int hasta) => Sumados(hasta, p => p.Montana);
+    public IReadOnlyList<PuestoPuntos> Regularidad(int hasta) => Sumados(hasta, p => p.Regularidad);
+
+    /// <summary>A igualdad de puntos, manda la general.</summary>
+    private IReadOnlyList<PuestoPuntos> Sumados(int hasta, Func<(int Montana, int Regularidad), int> cual)
+    {
+        var total = _puntos.Where(e => e.Key <= hasta).SelectMany(e => e.Value)
+            .GroupBy(x => x.Key).ToDictionary(g => g.Key, g => g.Sum(x => cual(x.Value)));
+        return General(hasta).Where(p => total.GetValueOrDefault(p.Dorsal) > 0)
+            .OrderByDescending(p => total[p.Dorsal]).ThenBy(p => p.Posicion)
+            .Select((p, i) => new PuestoPuntos(i + 1, p.Dorsal, p.Equipo, p.Nombre, total[p.Dorsal])).ToList();
+    }
+
+    /// <summary>Puntos UCI al terminar: general, montana y regularidad.</summary>
+    public IReadOnlyList<PremioUci> Uci(int nivel, int etapas, Puntuacion tabla)
+    {
+        int ultima = etapas - 1;
+        var premios = General(ultima)
+                .Select(p => (p.Nombre, p.Equipo, Puntos: tabla.Uci(nivel, etapas, "general", p.Posicion - 1)))
+            .Concat(Montana(ultima).Select(p => (p.Nombre, p.Equipo, Puntos: tabla.Uci(nivel, etapas, "montana", p.Posicion - 1))))
+            .Concat(Regularidad(ultima).Select(p => (p.Nombre, p.Equipo, Puntos: tabla.Uci(nivel, etapas, "regularidad", p.Posicion - 1))));
+        return premios.GroupBy(x => (x.Nombre, x.Equipo))
+            .Select(g => new PremioUci(g.Key.Nombre, g.Key.Equipo, g.Sum(x => x.Puntos)))
+            .Where(p => p.Puntos > 0).OrderByDescending(p => p.Puntos).ToList();
+    }
 
     /// <summary>Guarda (o sustituye, si se repite) el resultado de una etapa.</summary>
     public void Registrar(int etapa, IEnumerable<Llegada> llegadas, bool agrupar = true)
