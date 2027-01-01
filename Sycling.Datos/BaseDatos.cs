@@ -50,6 +50,11 @@ public sealed class BaseDatos : IDisposable
                 etapa_id INTEGER NOT NULL REFERENCES etapas(id),
                 PRIMARY KEY (carrera_id, orden));
             """);
+        Ejecutar("""
+            CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS uci (
+                carrera TEXT NOT NULL, nombre TEXT NOT NULL, equipo TEXT NOT NULL, puntos INTEGER NOT NULL);
+            """);
         // Bases creadas antes del calendario: se les anade la fecha (mes-dia).
         if (!Leer("SELECT name FROM pragma_table_info('carreras')", f => f.GetString(0)).Contains("fecha"))
             Ejecutar("ALTER TABLE carreras ADD COLUMN fecha TEXT NOT NULL DEFAULT '01-01'");
@@ -147,6 +152,36 @@ public sealed class BaseDatos : IDisposable
         "SELECT e.ficha FROM carrera_etapas x JOIN etapas e ON e.id = x.etapa_id " +
         "JOIN carreras c ON c.id = x.carrera_id WHERE c.nombre = $a ORDER BY x.orden",
         f => Carga.Etapa(f.GetString(0)), carrera);
+
+    // ---- Puntos ----
+
+    /// <summary>La tabla de puntos tal como la ha dejado el jugador; si no, la de partida.</summary>
+    public string TablaPuntos() => Leer("SELECT valor FROM ajustes WHERE clave = 'puntos'", f => f.GetString(0))
+        .FirstOrDefault() ?? Puntuacion.PorDefecto;
+
+    public void GuardarTablaPuntos(string texto)
+    {
+        _ = new Puntuacion(texto);   // rechaza lineas mal escritas
+        Ejecutar("INSERT INTO ajustes (clave, valor) VALUES ('puntos', $a) " +
+            "ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor", texto);
+    }
+
+    /// <summary>Apunta los puntos de una carrera. Si se repite, sustituye los de antes.</summary>
+    public void GuardarUci(string carrera, IEnumerable<PremioUci> premios)
+    {
+        using var transaccion = _conexion.BeginTransaction();
+        Ejecutar("DELETE FROM uci WHERE carrera = $a", carrera);
+        foreach (var p in premios)
+            Ejecutar("INSERT INTO uci (carrera, nombre, equipo, puntos) VALUES ($a, $b, $c, $d)",
+                carrera, p.Nombre, p.Equipo, p.Puntos);
+        transaccion.Commit();
+    }
+
+    public IReadOnlyList<PremioUci> RankingUci() => Leer(
+        "SELECT nombre, equipo, SUM(puntos) FROM uci GROUP BY nombre, equipo ORDER BY SUM(puntos) DESC, nombre",
+        f => new PremioUci(f.GetString(0), f.GetString(1), f.GetInt32(2)));
+
+    public void NuevaTemporada() => Ejecutar("DELETE FROM uci");
 
     // ---- Editor ----
 

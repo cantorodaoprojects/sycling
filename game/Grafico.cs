@@ -18,6 +18,8 @@ public partial class Grafico : Control
     /// <summary>Lineas de texto del recuadro (lo siguiente, la curva...).</summary>
     public IReadOnlyList<string> Leyenda { get; set; } = [];
 
+    public IReadOnlyList<Meta> Metas { get; set; } = [];
+
     public void Mostrar(IReadOnlyList<Tramo> tramos, double distanciaM,
         IEnumerable<(double, int)>? grupos = null)
     {
@@ -51,7 +53,7 @@ public partial class Grafico : Control
 
         float ancho = Size.X, alto = Size.Y - 18;   // debajo van los kilometros
         float X(double d) => (float)((d - desde) / (hasta - desde) * ancho);
-        float techo = Cerca ? 36 : 0;               // sitio para la leyenda
+        float techo = Cerca ? 54 : 0;               // sitio para la leyenda
         float Y(double d) => (float)(alto - (Perfil.Altitud(_tramos, d) - abajo) / rango * (alto - techo));
 
         DrawRect(new Rect2(0, 0, ancho, Cerca ? Size.Y : alto), new Color(0.12f, 0.14f, 0.18f));
@@ -88,6 +90,18 @@ public partial class Grafico : Control
         }
         else
             DrawString(fuente, new Vector2(8, 16), Txt("perfil.altitud", Perfil.Altitud(_tramos, _distancia)), fontSize: 13);
+
+        // Banderas de metas volantes (verdes) y cimas (rojas, con su categoria).
+        foreach (var m in Metas.Where(m => m.Km * 1000 >= desde && m.Km * 1000 <= hasta))
+        {
+            var pie = new Vector2(Math.Min(X(m.Km * 1000), ancho - 2), Y(m.Km * 1000));
+            var tono = m.Tipo == TipoMeta.Volante ? new Color(0.2f, 0.75f, 0.35f) : new Color(0.85f, 0.15f, 0.15f);
+            string letra = m.Tipo switch { TipoMeta.Volante => "S", TipoMeta.HC => "HC", _ => $"{(int)m.Tipo - 1}" };
+            var caja = new Rect2(pie + new Vector2(-9, -30), new Vector2(18, 14));
+            DrawLine(pie, pie + new Vector2(0, -16), Colors.White, 1);
+            DrawRect(caja, tono);
+            DrawString(fuente, caja.Position + new Vector2(m.Tipo == TipoMeta.HC ? 1 : 5, 11), letra, fontSize: 11);
+        }
 
         // Curvas cercanas: una marca roja donde hay que pasar despacio.
         if (Cerca)

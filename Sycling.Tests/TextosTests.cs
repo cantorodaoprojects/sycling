@@ -29,7 +29,7 @@ public class TextosTests
         Enum[] valores =
         [
             .. Enum.GetValues<Papel>().Cast<Enum>(), .. Enum.GetValues<Colocacion>().Cast<Enum>(),
-            .. Enum.GetValues<VelloFacial>().Cast<Enum>(),
+            .. Enum.GetValues<VelloFacial>().Cast<Enum>(), .. Enum.GetValues<TipoMeta>().Cast<Enum>(),
             .. Enum.GetValues<Sycling.Datos.Maillot>().Cast<Enum>(),
             .. Enum.GetValues<Sycling.Datos.CategoriaEquipo>().Cast<Enum>(),
         ];

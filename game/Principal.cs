@@ -16,6 +16,10 @@ public partial class Principal : Control
     public required int Dorsal { get; init; }
     public required Dificultad Dificultad { get; init; }
     public required bool ModoEquipo { get; init; }
+    public required int Nivel { get; init; }
+    public required Puntuacion Puntuacion { get; init; }
+    /// <summary>Se llama con los puntos UCI al terminar la ultima etapa.</summary>
+    public required Action<IReadOnlyList<PremioUci>> Premiar { get; init; }
     private Peloton _peloton = null!;
     private Participante _sel = null!;           // el corredor de tu equipo que manejas
     private PanelEquipo _equipo = null!;
@@ -236,7 +240,7 @@ public partial class Principal : Control
             case Key.Escape: Salir(); return;
             case Key.G:
                 if (!_motor.Terminada) return;
-                _tabla = (_tabla + 1) % 3;
+                _tabla = (_tabla + 1) % Tablas.Length;
                 break;
             default: return;
         }
@@ -321,6 +325,17 @@ public partial class Principal : Control
         return Txt("grupo.otro", yo.Grupo, grupos, yo.EnGrupo, segundos);
     }
 
+    private static readonly string[] Tablas =
+        ["res.etapa", "res.general", "res.equipos", "res.montana", "res.regularidad"];
+
+    /// <summary>La proxima meta volante o cima, para el recuadro de lo que viene.</summary>
+    private string ProximaMarca(double distanciaM)
+    {
+        var meta = _peloton.Metas.FirstOrDefault(m => m.Km * 1000 > distanciaM);
+        if (meta is null) return "";
+        return Txt("carrera.proximaMarca", Nombre(meta.Tipo), meta.Km - distanciaM / 1000);
+    }
+
     private void PintarResultados()
     {
         if (!_registrada)
@@ -328,42 +343,44 @@ public partial class Principal : Control
             _registrada = true;
             if (_crono is null) _historial.Registrar(_numero, _peloton);
             else _historial.Registrar(_numero, _crono.Resultados(), agrupar: false);
+            // En la crono por equipos la llegada no puntua.
+            _historial.Puntuar(_numero, _peloton.Metas, _peloton.Pasos, _etapa.Tipo != TipoEtapa.CronoEquipos, Puntuacion);
+            if (_numero == Etapas.Count - 1 && _historial.Disputadas == Etapas.Count)
+                Premiar(_historial.Uci(Nivel, Etapas.Count, Puntuacion));
             Exportar();
         }
-        var filas = _tabla switch
-        {
-            0 => _historial.Etapa(_numero),
-            1 => _historial.General(_numero),
-            _ => null,
-        };
         var t = new System.Text.StringBuilder();
         t.Append($"[b]{Txt("res.meta", _etapa.Nombre)}[/b]\n");
         t.Append(Txt("res.media", _resumen.MediaKmh, _resumen.VatiosMedios, _resumen.PulsoMedio) + "\n\n");
-        string titulo = _tabla switch { 0 => Txt("res.etapa"), 1 => Txt("res.general"), _ => Txt("res.equipos") };
-        t.Append($"[b]{Txt("res.clasificacion", titulo)}[/b]   {Txt("res.cambia")}\n");
+        t.Append($"[b]{Txt("res.clasificacion", Txt(Tablas[_tabla]))}[/b]   {Txt("res.cambia")}\n");
 
-        if (filas is not null)
+        static string Hueco(double s, double primero) => s == primero ? Carrera.Reloj(s) : "+" + Carrera.Reloj(s - primero);
+        var filas = new List<(string Posicion, string Nombre, string Equipo, string Valor, bool Mio)>();
+        if (_tabla <= 1)
         {
-            t.Append("[table=4]");
-            foreach (var titular in new[] { Txt("res.puesto"), Txt("res.corredor"), Txt("res.equipo"), Txt("res.tiempo") })
-                t.Append($"[cell][b]{titular}[/b]    [/cell]");
-            foreach (var p in filas)
-            {
-                var (a, b) = p.Dorsal == Dorsal ? ("[color=#ff60ff]", "[/color]") : ("", "");
-                string tiempo = p.Posicion == 1 ? Carrera.Reloj(p.TiempoS) : "+" + Carrera.Reloj(p.TiempoS - filas[0].TiempoS);
-                foreach (var celda in new[] { $"{p.Posicion}.", p.Nombre, p.Equipo, tiempo })
-                    t.Append($"[cell]{a}{celda}    {b}[/cell]");
-            }
-            t.Append("[/table]");
+            var tiempos = _tabla == 0 ? _historial.Etapa(_numero) : _historial.General(_numero);
+            filas.AddRange(tiempos.Select(p => ($"{p.Posicion}.", p.Nombre, p.Equipo,
+                Hueco(p.TiempoS, tiempos[0].TiempoS), p.Dorsal == Dorsal)));
+        }
+        else if (_tabla == 2)
+        {
+            var equipos = _historial.Equipos(_numero);
+            filas.AddRange(equipos.Select(p => ($"{p.Posicion}.", p.Equipo, "", Hueco(p.TiempoS, equipos[0].TiempoS), false)));
         }
         else
         {
-            var equipos = _historial.Equipos(_numero);
-            t.Append("[table=3]");
-            foreach (var p in equipos)
-                t.Append($"[cell]{p.Posicion}.    [/cell][cell]{p.Equipo}    [/cell][cell]{(p.Posicion == 1 ? Carrera.Reloj(p.TiempoS) : "+" + Carrera.Reloj(p.TiempoS - equipos[0].TiempoS))}[/cell]");
-            t.Append("[/table]");
+            var puntos = _tabla == 3 ? _historial.Montana(_numero) : _historial.Regularidad(_numero);
+            filas.AddRange(puntos.Select(p => ($"{p.Posicion}.", p.Nombre, p.Equipo, $"{p.Puntos}", p.Dorsal == Dorsal)));
         }
+
+        t.Append("[table=4]");
+        foreach (var f in filas)
+        {
+            var (a, b) = f.Mio ? ("[color=#ff60ff]", "[/color]") : ("", "");
+            foreach (var celda in new[] { f.Posicion, f.Nombre, f.Equipo, f.Valor })
+                t.Append($"[cell]{a}{celda}    {b}[/cell]");
+        }
+        t.Append("[/table]");
         _textoResultados.Text = t.ToString();
 
         string siguiente = (_numero + 1 < Etapas.Count ? Txt("res.siguiente") : Txt("res.fin")) + "    ";
@@ -416,6 +433,7 @@ public partial class Principal : Control
             : Txt("carrera.meta");
         _valores["Distancia"].Text = $"{e.DistanciaM / 1000:F2} / {motor.LongitudM / 1000:F2} km";
         _valores["Tiempo"].Text = $"{TimeSpan.FromSeconds(e.TiempoS):hh\\:mm\\:ss}  x{Escalas[_escala]}";
+        _etapaEntera.Metas = _cerca.Metas = _peloton.Metas;
         _etapaEntera.Mostrar(_tramos, e.DistanciaM,
             GrupoEnCarrera.De(_peloton).Select(g => (g.FrenteM, g.Corredores.Count)));
         _cerca.Mostrar(_tramos, e.DistanciaM);
@@ -438,6 +456,7 @@ public partial class Principal : Control
         [
             Txt("carrera.loSiguiente", proximo),
             e.Frenando ? textoCurva : Txt("carrera.curva", textoCurva),
+            ProximaMarca(e.DistanciaM),
         ];
         _etapaBarra.Mostrar(motor.EnergiaRestante);
         _indicadores.Mostrar(e, _sel.Ciclista.PesoKg);

@@ -13,7 +13,7 @@ public static class Carga
         PropertyNameCaseInsensitive = true,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectNullableAnnotations = true,
-        Converters = { new JsonStringEnumConverter<Postura>(), new JsonStringEnumConverter<Rebufo>(), new JsonStringEnumConverter<TipoEtapa>() },
+        Converters = { new JsonStringEnumConverter<Postura>(), new JsonStringEnumConverter<Rebufo>(), new JsonStringEnumConverter<TipoEtapa>(), new JsonStringEnumConverter<TipoMeta>() },
     };
 
     public static Etapa Etapa(string json)
@@ -25,6 +25,9 @@ public static class Carga
         Exigir(e.Puntos.Length >= 2, Txt("error.dosPuntos"));
         Exigir(e.Viento.Velocidad is >= 0 and <= 150, Txt("error.viento"));
         Exigir(e.Viento.Direccion is >= 0 and < 360, Txt("error.dirViento"));
+        double total = e.Tramos().Sum(t => t.LongitudM) / 1000;
+        foreach (var m in e.Metas ?? [])
+            Exigir(m is not null && Enum.IsDefined(m.Tipo) && m.Km > 0 && m.Km <= total + 0.05, Txt("error.metaKm"));
         for (int i = 0; i < e.Puntos.Length; i++)
         {
             var p = e.Puntos[i];

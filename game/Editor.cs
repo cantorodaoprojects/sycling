@@ -33,6 +33,7 @@ public partial class Editor : Control
         Equipos();
         Ciclistas();
         Etapas();
+        Puntos();
 
         var pie = new HBoxContainer();
         columna.AddChild(pie);
@@ -111,6 +112,26 @@ public partial class Editor : Control
 
     private static SpinBox Numero(GridContainer ficha, string nombre, double min, double max, double paso = 1) =>
         Campo(ficha, nombre, new SpinBox { MinValue = min, MaxValue = max, Step = paso });
+
+    // ---- puntos ----
+
+    private void Puntos()
+    {
+        var pagina = new VBoxContainer { Name = Txt("ed.puntos") };
+        _pestanas.AddChild(pagina);
+        pagina.AddChild(new Label { Text = Txt("ed.puntosAyuda") });
+        var texto = new TextEdit { SizeFlagsVertical = SizeFlags.ExpandFill };
+        pagina.AddChild(texto);
+        Hacer(bd => texto.Text = bd.TablaPuntos(), _aviso.Text);
+        var botones = new HBoxContainer();
+        pagina.AddChild(botones);
+        Boton(botones, Txt("comun.guardar"), () => Hacer(bd => bd.GuardarTablaPuntos(texto.Text), Txt("ed.puntosGuardados")));
+        Confirmar(botones, Txt("ed.puntosPartida"), () =>
+        {
+            texto.Text = Puntuacion.PorDefecto;
+            Hacer(bd => bd.GuardarTablaPuntos(texto.Text), Txt("ed.puntosGuardados"));
+        });
+    }
 
     // ---- equipos ----
 
@@ -306,6 +327,9 @@ public partial class Editor : Control
         derecha.AddChild(new Label { Text = Txt("ed.segmentos") });
         var segmentos = new TextEdit { SizeFlagsVertical = SizeFlags.ExpandFill };
         derecha.AddChild(segmentos);
+        derecha.AddChild(new Label { Text = Txt("ed.metas") });
+        var metas = new TextEdit { CustomMinimumSize = new Vector2(0, 90) };
+        derecha.AddChild(metas);
 
         IReadOnlyList<(string Clave, Etapa Etapa)> etapas = [];
         string? actual = null;
@@ -324,6 +348,7 @@ public partial class Editor : Control
             tipo.Selected = 0;
             (mes.Value, temperatura.Value, viento.Value, direccion.Value, altitud.Value) = (6, 20, 10, 0, 500);
             segmentos.Text = "10; 0; 90; 3\n5; 6; 45; 2\n5; -5; 90; 2";
+            metas.Text = "";
         }
         lista.ItemSelected += i =>
         {
@@ -334,6 +359,7 @@ public partial class Editor : Control
             (mes.Value, temperatura.Value) = (e.Mes, e.Temperatura);
             (viento.Value, direccion.Value, altitud.Value) = (e.Viento.Velocidad, e.Viento.Direccion, e.Puntos[0].Altitud);
             segmentos.Text = Segmentos.DeEtapa(e);
+            metas.Text = Sycling.Core.Metas.ATexto(e.Metas ?? []);
         };
 
         var botones = new HBoxContainer();
@@ -349,6 +375,7 @@ public partial class Editor : Control
                     Nombre = nombre.Text.Trim(), Tipo = (TipoEtapa)Math.Max(0, tipo.Selected), Region = region.Text, Mes = (int)mes.Value, Temperatura = temperatura.Value,
                     Viento = new Viento { Velocidad = viento.Value, Direccion = direccion.Value },
                     Puntos = Segmentos.APuntos(segmentos.Text, altitud.Value),
+                    Metas = Sycling.Core.Metas.DeTexto(metas.Text),
                 });
             }, Txt("ed.etapaGuardada"));
             if (bien) { Rellenar(); Nuevo(); }
