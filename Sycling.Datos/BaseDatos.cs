@@ -52,8 +52,6 @@ public sealed class BaseDatos : IDisposable
             """);
         Ejecutar("""
             CREATE TABLE IF NOT EXISTS ajustes (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS uci (
-                carrera TEXT NOT NULL, nombre TEXT NOT NULL, equipo TEXT NOT NULL, puntos INTEGER NOT NULL);
             """);
         // Bases creadas antes del calendario: se les anade la fecha (mes-dia).
         if (!Leer("SELECT name FROM pragma_table_info('carreras')", f => f.GetString(0)).Contains("fecha"))
@@ -165,23 +163,6 @@ public sealed class BaseDatos : IDisposable
         Ejecutar("INSERT INTO ajustes (clave, valor) VALUES ('puntos', $a) " +
             "ON CONFLICT(clave) DO UPDATE SET valor = excluded.valor", texto);
     }
-
-    /// <summary>Apunta los puntos de una carrera. Si se repite, sustituye los de antes.</summary>
-    public void GuardarUci(string carrera, IEnumerable<PremioUci> premios)
-    {
-        using var transaccion = _conexion.BeginTransaction();
-        Ejecutar("DELETE FROM uci WHERE carrera = $a", carrera);
-        foreach (var p in premios)
-            Ejecutar("INSERT INTO uci (carrera, nombre, equipo, puntos) VALUES ($a, $b, $c, $d)",
-                carrera, p.Nombre, p.Equipo, p.Puntos);
-        transaccion.Commit();
-    }
-
-    public IReadOnlyList<PremioUci> RankingUci() => Leer(
-        "SELECT nombre, equipo, SUM(puntos) FROM uci GROUP BY nombre, equipo ORDER BY SUM(puntos) DESC, nombre",
-        f => new PremioUci(f.GetString(0), f.GetString(1), f.GetInt32(2)));
-
-    public void NuevaTemporada() => Ejecutar("DELETE FROM uci");
 
     // ---- Editor ----
 

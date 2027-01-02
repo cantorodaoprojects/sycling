@@ -212,7 +212,6 @@
  "modo.auto": "Automatic (V)",
  "modo.sitio": "Spot: {0} (C)",
  "modo.libre": "free",
- "csv.cabecera": "stage,stage_position,bib,name,team,stage_time,overall_position,overall_time",
  "error.plato": "There is no {0} chainring.",
  "error.pinon": "There is no {0} sprocket.",
  "error.intensidad": "Effort goes from 1 to 10.",
@@ -262,11 +261,8 @@
  "error.eligeEquipo": "Choose a team.",
  "error.corredorRepetido": "There is already a rider with that name.",
  "error.etapaEnUso": "The stage is used in: {0}. Delete the race first.",
- "menu.ranking": "UCI ranking",
- "ranking.vacio": "No points yet: finish a whole race.",
- "ranking.nueva": "Start a new season",
  "res.montana": "Mountains",
- "res.regularidad": "Points",
+ "res.regularidad": "Points class.",
  "carrera.proximaMarca": "{0} in {1:F1} km",
  "tipometa.volante": "Intermediate sprint",
  "tipometa.hc": "HC climb",
@@ -281,5 +277,8 @@
  "ed.puntosPartida": "Back to the defaults",
  "error.meta": "Mark {0}: write km; V, HC, 1, 2, 3 or 4.",
  "error.metaKm": "A mark lies outside the stage.",
- "error.puntos": "Badly written points line: {0}"
+ "error.puntos": "Badly written points line: {0}",
+ "res.uci": "UCI points",
+ "res.puntos": "Points",
+ "res.diferencia": "Gap"
 }

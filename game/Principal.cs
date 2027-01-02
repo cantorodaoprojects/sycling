@@ -18,8 +18,6 @@ public partial class Principal : Control
     public required bool ModoEquipo { get; init; }
     public required int Nivel { get; init; }
     public required Puntuacion Puntuacion { get; init; }
-    /// <summary>Se llama con los puntos UCI al terminar la ultima etapa.</summary>
-    public required Action<IReadOnlyList<PremioUci>> Premiar { get; init; }
     private Peloton _peloton = null!;
     private Participante _sel = null!;           // el corredor de tu equipo que manejas
     private PanelEquipo _equipo = null!;
@@ -240,7 +238,7 @@ public partial class Principal : Control
             case Key.Escape: Salir(); return;
             case Key.G:
                 if (!_motor.Terminada) return;
-                _tabla = (_tabla + 1) % Tablas.Length;
+                _tabla = (_tabla + 1) % (Uci() is null ? Tablas.Length - 1 : Tablas.Length);
                 break;
             default: return;
         }
@@ -326,7 +324,12 @@ public partial class Principal : Control
     }
 
     private static readonly string[] Tablas =
-        ["res.etapa", "res.general", "res.equipos", "res.montana", "res.regularidad"];
+        ["res.etapa", "res.general", "res.equipos", "res.montana", "res.regularidad", "res.uci"];
+
+    /// <summary>Los puntos UCI, solo cuando se ha terminado la carrera.</summary>
+    private IReadOnlyList<PremioUci>? Uci() =>
+        _numero == Etapas.Count - 1 && _historial.Disputadas == Etapas.Count
+            ? _historial.Uci(Nivel, Etapas.Count, Puntuacion) : null;
 
     /// <summary>La proxima meta volante o cima, para el recuadro de lo que viene.</summary>
     private string ProximaMarca(double distanciaM)
@@ -345,8 +348,6 @@ public partial class Principal : Control
             else _historial.Registrar(_numero, _crono.Resultados(), agrupar: false);
             // En la crono por equipos la llegada no puntua.
             _historial.Puntuar(_numero, _peloton.Metas, _peloton.Pasos, _etapa.Tipo != TipoEtapa.CronoEquipos, Puntuacion);
-            if (_numero == Etapas.Count - 1 && _historial.Disputadas == Etapas.Count)
-                Premiar(_historial.Uci(Nivel, Etapas.Count, Puntuacion));
             Exportar();
         }
         var t = new System.Text.StringBuilder();
@@ -355,30 +356,56 @@ public partial class Principal : Control
         t.Append($"[b]{Txt("res.clasificacion", Txt(Tablas[_tabla]))}[/b]   {Txt("res.cambia")}\n");
 
         static string Hueco(double s, double primero) => s == primero ? Carrera.Reloj(s) : "+" + Carrera.Reloj(s - primero);
-        var filas = new List<(string Posicion, string Nombre, string Equipo, string Valor, bool Mio)>();
-        if (_tabla <= 1)
+        var cabecera = new List<string> { Txt("res.puesto"), Txt(_tabla == 2 ? "res.equipo" : "res.corredor") };
+        if (_tabla != 2) cabecera.Add(Txt("res.equipo"));
+        var filas = new List<(bool Mio, string[] Celdas)>();
+
+        switch (_tabla)
         {
-            var tiempos = _tabla == 0 ? _historial.Etapa(_numero) : _historial.General(_numero);
-            filas.AddRange(tiempos.Select(p => ($"{p.Posicion}.", p.Nombre, p.Equipo,
-                Hueco(p.TiempoS, tiempos[0].TiempoS), p.Dorsal == Dorsal)));
-        }
-        else if (_tabla == 2)
-        {
-            var equipos = _historial.Equipos(_numero);
-            filas.AddRange(equipos.Select(p => ($"{p.Posicion}.", p.Equipo, "", Hueco(p.TiempoS, equipos[0].TiempoS), false)));
-        }
-        else
-        {
-            var puntos = _tabla == 3 ? _historial.Montana(_numero) : _historial.Regularidad(_numero);
-            filas.AddRange(puntos.Select(p => ($"{p.Posicion}.", p.Nombre, p.Equipo, $"{p.Puntos}", p.Dorsal == Dorsal)));
+            case 0:   // la etapa por tiempos, con lo que cada uno ha puntuado en ella
+                cabecera.AddRange([Txt("res.tiempo"), Txt("res.montana"), Txt("res.regularidad")]);
+                var etapa = _historial.Etapa(_numero);
+                filas.AddRange(etapa.Select(p =>
+                {
+                    var (montana, regularidad) = _historial.PuntosDeEtapa(_numero, p.Dorsal);
+                    return (p.Dorsal == Dorsal, new[]
+                    {
+                        $"{p.Posicion}.", p.Nombre, p.Equipo, Hueco(p.TiempoS, etapa[0].TiempoS),
+                        montana > 0 ? $"{montana}" : "", regularidad > 0 ? $"{regularidad}" : "",
+                    });
+                }));
+                break;
+            case 1:
+                cabecera.Add(Txt("res.tiempo"));
+                var general = _historial.General(_numero);
+                filas.AddRange(general.Select(p => (p.Dorsal == Dorsal,
+                    new[] { $"{p.Posicion}.", p.Nombre, p.Equipo, Hueco(p.TiempoS, general[0].TiempoS) })));
+                break;
+            case 2:
+                cabecera.Add(Txt("res.tiempo"));
+                var equipos = _historial.Equipos(_numero);
+                filas.AddRange(equipos.Select(p => (false,
+                    new[] { $"{p.Posicion}.", p.Equipo, Hueco(p.TiempoS, equipos[0].TiempoS) })));
+                break;
+            case 3 or 4:
+                cabecera.Add(Txt("res.puntos"));
+                var puntos = _tabla == 3 ? _historial.Montana(_numero) : _historial.Regularidad(_numero);
+                filas.AddRange(puntos.Select(p => (p.Dorsal == Dorsal,
+                    new[] { $"{p.Posicion}.", p.Nombre, p.Equipo, $"{p.Puntos}" })));
+                break;
+            default:
+                cabecera.Add(Txt("res.puntos"));
+                filas.AddRange(Uci()!.Select((p, i) => (p.Nombre == _peloton.Jugador.Ciclista.Nombre,
+                    new[] { $"{i + 1}.", p.Nombre, p.Equipo, $"{p.Puntos}" })));
+                break;
         }
 
-        t.Append("[table=4]");
-        foreach (var f in filas)
+        t.Append($"[table={cabecera.Count}]");
+        foreach (var titulo in cabecera) t.Append($"[cell][b]{titulo}[/b]    [/cell]");
+        foreach (var (mio, celdas) in filas)
         {
-            var (a, b) = f.Mio ? ("[color=#ff60ff]", "[/color]") : ("", "");
-            foreach (var celda in new[] { f.Posicion, f.Nombre, f.Equipo, f.Valor })
-                t.Append($"[cell]{a}{celda}    {b}[/cell]");
+            var (a, b) = mio ? ("[color=#ff60ff]", "[/color]") : ("", "");
+            foreach (var celda in celdas) t.Append($"[cell]{a}{celda}    {b}[/cell]");
         }
         t.Append("[/table]");
         _textoResultados.Text = t.ToString();
@@ -394,10 +421,12 @@ public partial class Principal : Control
         {
             var carpeta = OS.GetSystemDir(OS.SystemDir.Documents).PathJoin("SYCLING");
             Directory.CreateDirectory(carpeta);
-            var ruta = carpeta.PathJoin($"carrera-{_inicio:yyyyMMdd-HHmmss}.csv");
-            var nombres = Etapas.Select(e => e.Nombre).ToList();
-            File.WriteAllText(ruta, _historial.Csv(Menu.Sistema, nombres),
-                System.Text.Encoding.UTF8);
+            var ruta = carpeta.PathJoin($"carrera-{_inicio:yyyyMMdd-HHmmss}.xlsx");
+            var hojas = _historial.Hojas(Etapas.Select(e => e.Nombre).ToList(), Uci());
+            // Primero en memoria: si el libro esta abierto, no se queda a medias.
+            using var memoria = new MemoryStream();
+            Excel.Escribir(memoria, hojas);
+            File.WriteAllBytes(ruta, memoria.ToArray());
             _fichero = Txt("res.guardado", ruta);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

@@ -11,6 +11,7 @@ public partial class Menu : Control
     private readonly ConfigFile _opciones = new();
     private readonly AudioStreamPlayer _musica = new();
     private Control? _pantalla;
+    private Label _version = null!;   // en la esquina del menu principal
     private IReadOnlyList<Corredor> _corredores = [];
     private string _error = "";
 
@@ -31,6 +32,16 @@ public partial class Menu : Control
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         AddChild(_musica);
+        _version = new Label
+        {
+            Text = "v" + ProjectSettings.GetSetting("application/config/version").AsString(),
+            Modulate = new Color(1, 1, 1, 0.55f),
+            HorizontalAlignment = HorizontalAlignment.Right,
+        };
+        _version.SetAnchorsAndOffsetsPreset(LayoutPreset.BottomRight, LayoutPresetMode.Minsize, 14);
+        _version.GrowHorizontal = GrowDirection.Begin;
+        _version.GrowVertical = GrowDirection.Begin;
+        AddChild(_version);
         _opciones.Load("user://opciones.cfg");   // si no existe, quedan los valores por defecto
         // La primera vez, el idioma del sistema si lo tenemos.
         Textos.Idioma = _opciones.GetValue("juego", "idioma", OS.GetLocaleLanguage()).AsString();
@@ -53,6 +64,7 @@ public partial class Menu : Control
 
     private VBoxContainer Nueva(string titulo)
     {
+        _version.Visible = false;
         _pantalla?.QueueFree();
         var centro = new CenterContainer();
         centro.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
@@ -83,9 +95,9 @@ public partial class Menu : Control
     private void Principal()
     {
         var c = Nueva("SYCLING");
+        _version.Visible = true;
         Boton(c, Txt("menu.profesional"), null);
         Boton(c, Txt("menu.carreras"), _error == "" ? Calendario : null);
-        Boton(c, Txt("menu.ranking"), _error == "" ? Ranking : null);
         Boton(c, Txt("menu.opciones"), Opciones);
         Boton(c, Txt("menu.salir"), () => GetTree().Quit());
         if (_error != "") c.AddChild(Texto($"{Txt("menu.errorDatos")}\n{_error}", 16));
@@ -264,44 +276,9 @@ public partial class Menu : Control
         Boton(derecha, Txt("comun.volver"), Calendario);
     }
 
-    private void Ranking()
-    {
-        var c = Nueva(Txt("menu.ranking"));
-        var vista = new OptionButton();
-        vista.AddItem(Txt("res.corredor"));
-        vista.AddItem(Txt("res.equipos"));
-        c.AddChild(vista);
-        var texto = new RichTextLabel { BbcodeEnabled = true, CustomMinimumSize = new Vector2(620, 430) };
-        c.AddChild(texto);
-        IReadOnlyList<PremioUci> puntos;
-        using (var bd = Base()) puntos = bd.RankingUci();
-
-        void Pintar()
-        {
-            var filas = vista.Selected == 0
-                ? puntos.Select(p => (p.Nombre, p.Equipo, p.Puntos))
-                : puntos.GroupBy(p => p.Equipo).Select(g => (Nombre: g.Key, Equipo: "", Puntos: g.Sum(p => p.Puntos)))
-                    .OrderByDescending(x => x.Puntos);
-            var lineas = filas.Take(200).Select((f, i) =>
-                $"[cell]{i + 1}.    [/cell][cell]{f.Item1}    [/cell][cell]{f.Item2}    [/cell][cell]{f.Item3}[/cell]");
-            texto.Text = puntos.Count == 0 ? Txt("ranking.vacio") : "[table=4]" + string.Concat(lineas) + "[/table]";
-        }
-        vista.ItemSelected += _ => Pintar();
-        Pintar();
-
-        Button? nueva = null;
-        nueva = Boton(c, Txt("ranking.nueva"), () =>
-        {
-            // Pide confirmacion: se borran todos los puntos.
-            if (nueva!.Text != Txt("ed.seguro")) { nueva.Text = Txt("ed.seguro"); return; }
-            using (var bd = Base()) bd.NuevaTemporada();
-            Ranking();
-        });
-        Boton(c, Txt("comun.volver"), Principal);
-    }
-
     private void AbrirEditor()
     {
+        _version.Visible = false;
         _pantalla?.QueueFree();
         _pantalla = new Editor
         {
@@ -318,6 +295,7 @@ public partial class Menu : Control
 
     private void Correr(CarreraGuardada carrera, IReadOnlyCollection<int> mios, int dorsal, Dificultad dificultad, bool modoEquipo)
     {
+        _version.Visible = false;
         _pantalla?.QueueFree();
         var salida = Convocatoria.Carrera(_corredores, mios, carrera.Nivel, System.Environment.TickCount);
         Puntuacion puntuacion;
@@ -325,11 +303,6 @@ public partial class Menu : Control
         _pantalla = new Principal
         {
             Nivel = carrera.Nivel, Puntuacion = puntuacion,
-            Premiar = premios =>
-            {
-                using var bd = Base();
-                bd.GuardarUci(carrera.Nombre, premios);
-            },
             Etapas = carrera.Etapas, Corredores = salida, Dorsal = dorsal, Dificultad = dificultad, ModoEquipo = modoEquipo, Salir = Principal,
         };
         AddChild(_pantalla);
