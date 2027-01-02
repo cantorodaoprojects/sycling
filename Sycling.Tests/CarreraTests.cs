@@ -1,4 +1,3 @@
-using System.Globalization;
 using Sycling.Core;
 
 namespace Sycling.Tests;
@@ -36,6 +35,31 @@ public class CarreraTests
     }
 
     [Fact]
-    public void El_csv_tiene_una_fila_por_corredor_y_etapa() =>
-        Assert.Equal(7, Dos().Csv(CultureInfo.InvariantCulture, ["E1", "E2"]).Trim().Split('\n').Length);
+    public void El_libro_tiene_una_pestana_por_etapa_y_por_clasificacion()
+    {
+        var hojas = Dos().Hojas(["E1", "E2"], null);
+        Assert.Equal(6, hojas.Count);   // dos etapas, general, montana, puntos y equipos
+        Assert.Equal(4, hojas[0].Filas.Count);
+        Assert.Equal(7, Dos().Hojas(["E1", "E2"], [new("Uno", "A", 20)]).Count);
+    }
+
+    [Fact]
+    public void El_xlsx_es_un_zip_con_todas_sus_hojas()
+    {
+        using var memoria = new MemoryStream();
+        Excel.Escribir(memoria, [new("Una & otra", [["a", "b"], [1, TimeSpan.FromSeconds(3725)]]), new("Dos", [["c"]])]);
+        memoria.Position = 0;
+        using var zip = new System.IO.Compression.ZipArchive(memoria);
+        Assert.NotNull(zip.GetEntry("xl/workbook.xml"));
+        foreach (var entrada in zip.Entries)
+        {
+            using var flujo = entrada.Open();
+            System.Xml.Linq.XDocument.Load(flujo);   // falla si el XML esta mal formado
+        }
+        Assert.NotNull(zip.GetEntry("xl/worksheets/sheet2.xml"));
+    }
+
+    [Fact]
+    public void Los_nombres_de_pestana_se_limpian() =>
+        Assert.Equal("Etapa 1 llana", Excel.NombreDePestana("Etapa 1: llana"));
 }

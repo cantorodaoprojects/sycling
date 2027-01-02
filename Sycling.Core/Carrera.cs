@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text;
 using static Sycling.Core.Textos;
 
 namespace Sycling.Core;
@@ -127,20 +125,50 @@ public sealed class Carrera
         return cansancio;
     }
 
-    /// <summary>Todas las etapas disputadas, con su general, para abrir en una hoja de calculo.</summary>
-    public string Csv(CultureInfo cultura, IReadOnlyList<string> nombresEtapas)
+    /// <summary>Puntos de montana y de regularidad ganados en una etapa por ese corredor.</summary>
+    public (int Montana, int Regularidad) PuntosDeEtapa(int etapa, int dorsal) =>
+        _puntos.GetValueOrDefault(etapa)?.GetValueOrDefault(dorsal) ?? default;
+
+    /// <summary>
+    /// Para la hoja de calculo: una pestana por etapa, las generales acumuladas y, si
+    /// la carrera ha terminado (uci), los puntos UCI.
+    /// </summary>
+    public IReadOnlyList<Hoja> Hojas(IReadOnlyList<string> nombresEtapas, IReadOnlyList<PremioUci>? uci)
     {
-        string s = cultura.TextInfo.ListSeparator;
-        var sb = new StringBuilder();
-        sb.AppendLine(string.Join(s, Txt("csv.cabecera").Split(',')));
+        if (_etapas.Count == 0) return [];
+        int ultima = _etapas.Keys.Max();
+        static TimeSpan T(double s) => TimeSpan.FromSeconds(Math.Round(s));
+        object[] Cabecera(params string[] claves) => claves.Select(c => (object)Txt(c)).ToArray();
+
+        var hojas = new List<Hoja>();
         foreach (var numero in _etapas.Keys)
         {
-            var general = General(numero).ToDictionary(p => p.Dorsal);
-            foreach (var p in Etapa(numero))
-                sb.AppendLine(string.Join(s, nombresEtapas[numero], p.Posicion, p.Dorsal, p.Nombre, p.Equipo,
-                    Reloj(p.TiempoS), general[p.Dorsal].Posicion, Reloj(general[p.Dorsal].TiempoS)));
+            var filas = Etapa(numero).Select(p =>
+            {
+                var (montana, regularidad) = PuntosDeEtapa(numero, p.Dorsal);
+                return new object[] { p.Posicion, p.Nombre, p.Equipo, T(p.TiempoS), montana, regularidad };
+            });
+            // El numero delante evita que dos etapas acaben con el mismo nombre.
+            hojas.Add(new Hoja(Excel.NombreDePestana($"{numero + 1}. {nombresEtapas[numero]}"),
+                filas.Prepend(Cabecera("res.puesto", "res.corredor", "res.equipo", "res.tiempo", "res.montana", "res.regularidad")).ToList()));
         }
-        return sb.ToString();
+
+        Hoja Tiempos(string clave, IEnumerable<object[]> filas, params string[] cabecera) =>
+            new(Excel.NombreDePestana(Txt(clave)), filas.Prepend(Cabecera(cabecera)).ToList());
+
+        var general = General(ultima);
+        hojas.Add(Tiempos("res.general", general.Select(p =>
+                new object[] { p.Posicion, p.Nombre, p.Equipo, T(p.TiempoS), T(p.TiempoS - general[0].TiempoS) }),
+            "res.puesto", "res.corredor", "res.equipo", "res.tiempo", "res.diferencia"));
+        foreach (var (clave, lista) in new[] { ("res.montana", Montana(ultima)), ("res.regularidad", Regularidad(ultima)) })
+            hojas.Add(Tiempos(clave, lista.Select(p => new object[] { p.Posicion, p.Nombre, p.Equipo, p.Puntos }),
+                "res.puesto", "res.corredor", "res.equipo", "res.puntos"));
+        hojas.Add(Tiempos("res.equipos", Equipos(ultima).Select(p => new object[] { p.Posicion, p.Equipo, T(p.TiempoS) }),
+            "res.puesto", "res.equipo", "res.tiempo"));
+        if (uci is not null)
+            hojas.Add(Tiempos("res.uci", uci.Select((p, i) => new object[] { i + 1, p.Nombre, p.Equipo, p.Puntos }),
+                "res.puesto", "res.corredor", "res.equipo", "res.puntos"));
+        return hojas;
     }
 
     public static string Reloj(double segundos)

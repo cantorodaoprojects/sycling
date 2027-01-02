@@ -90,12 +90,13 @@ Además: peso, peso de la bici, forma (0-100), temperatura ideal, nacionalidad, 
 - **Como ciclista:** conduces el tuyo y das órdenes (libre, tirar, proteger, avituallar). **Como equipo:** controlas a todos (automático o manual).
 - IA: la dificultad cambia cuándo deciden (reacción, ataques, caza, sprint), nunca las fuerzas. Papeles: líder, sprinter, escalador, rodador, gregario.
 - Niveles: 1 (18 ProTour + 2 invitados × 9 = 180), 2 (8 + 8 × 7 = 112), 3 (12 continentales × 6 = 72). Convocatoria una vez por carrera.
-- Clasificaciones: etapa, general y equipos (tres mejores). Mismo tiempo si se llega a menos de 3 s. CSV en `Documentos/SYCLING`.
+- Clasificaciones: etapa, general y equipos (tres mejores). Mismo tiempo si se llega a menos de 3 s. Libro `.xlsx` en `Documentos/SYCLING`, con una pestaña por etapa y por clasificación.
 - Cronos: individual y por equipos (marca el cuarto), con tres puntos de control.
 
 ### Metas y puntos
 - Cada etapa en línea tiene meta volante y cimas (HC, 1ª a 4ª según los metros que suben: 700, 450, 300, 150). Se sacan del perfil o se escriben en el editor.
 - Montaña: puntos en las cimas. Puntos: metas volantes y llegada (no en la crono por equipos).
+- La versión que muestra el menú es `config/version` de `game/project.godot`: se sube al cerrar cada versión.
 - Puntos UCI al acabar la carrera: nivel 1 de varios días (ProTour), clásicas y carreras de niveles 2 y 3 (semana), con factor 100/75/50 % por nivel. La tabla se edita en el editor.
 
 ### Etapas
@@ -170,7 +171,8 @@ Mandar sobre todo el equipo con una pantalla más clara: menos datos arriba, sin
 - [x] 7. Interfaz de gestión: seguir a cualquier corredor, estrella en los líderes rivales, barras Estamina y Energía, pulso, vatios, cadencia, ficha e iconos.
 - [x] 8. Cronos y cuatro etapas más largas, con curvas también subiendo.
 - [x] 9. Idiomas (español, inglés y francés), orden de este documento y avisos de las pruebas.
-- [x] 10. Metas volantes y puertos, clasificaciones de montaña y por puntos, puntos UCI editables con clasificación acumulada, y veleta corregida. Cierra la 0.4.
+- [x] 10. Metas volantes y puertos, clasificaciones de montaña y por puntos, puntos UCI editables y veleta corregida.
+- [x] 10b. Tablas combinadas (etapa por tiempos con sus puntos, y generales), puntos UCI solo al final de la carrera, libro Excel con pestañas y versión en el menú. La clasificación UCI anual queda para el modo carrera. Cierra la 0.4.
 
 ## Features deseadas
 
@@ -198,8 +200,8 @@ Mandar sobre todo el equipo con una pantalla más clara: menos datos arriba, sin
 
 ### Carrera profesional
 - Calendario de temporada, carreras de un día, de varios días y las tres grandes.
-- Clasificación UCI de temporada, con puntos por etapas y generales según el nivel.
-- Clasificaciones de montaña y por puntos.
+- Modo carrera = modo «manager», con temporadas alineadas con los años naturales.
+- Clasificación UCI anual: se suman los puntos de cada carrera (las tablas de puntos ya existen).
 - Edad y proyección dinámica (1-10): mejora con buenos resultados; empeora con lesiones, dopaje o malos resultados.
 - Estado de forma y cansancio acumulado en la temporada, según las etapas y la energía con la que se llega.
 - Fichajes, salarios y contratos.

@@ -212,7 +212,6 @@
  "modo.auto": "Automático (V)",
  "modo.sitio": "Sitio: {0} (C)",
  "modo.libre": "libre",
- "csv.cabecera": "etapa,puesto_etapa,dorsal,nombre,equipo,tiempo_etapa,puesto_general,tiempo_general",
  "error.plato": "No hay plato de {0}.",
  "error.pinon": "No hay piñón de {0}.",
  "error.intensidad": "La intensidad va de 1 a 10.",
@@ -262,11 +261,8 @@
  "error.eligeEquipo": "Elige un equipo.",
  "error.corredorRepetido": "Ya hay un corredor con ese nombre.",
  "error.etapaEnUso": "La etapa se usa en: {0}. Borra antes la carrera.",
- "menu.ranking": "Clasificación UCI",
- "ranking.vacio": "Aún no hay puntos: termina una carrera completa.",
- "ranking.nueva": "Empezar temporada nueva",
  "res.montana": "Montaña",
- "res.regularidad": "Puntos",
+ "res.regularidad": "Regularidad",
  "carrera.proximaMarca": "{0} en {1:F1} km",
  "tipometa.volante": "Meta volante",
  "tipometa.hc": "Puerto HC",
@@ -281,5 +277,8 @@
  "ed.puntosPartida": "Volver a los de partida",
  "error.meta": "Meta {0}: escribe km; V, HC, 1, 2, 3 o 4.",
  "error.metaKm": "Hay una meta fuera de la etapa.",
- "error.puntos": "Línea de puntos mal escrita: {0}"
+ "error.puntos": "Línea de puntos mal escrita: {0}",
+ "res.uci": "Puntos UCI",
+ "res.puntos": "Puntos",
+ "res.diferencia": "Diferencia"
 }

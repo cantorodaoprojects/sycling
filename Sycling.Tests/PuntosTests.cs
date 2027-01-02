@@ -47,17 +47,11 @@ public class PuntosTests
         Assert.Equal(99, new Puntuacion("clasica.general = 99").Uci(1, 1, "general", 0));
 
     [Fact]
-    public void El_ranking_suma_carreras_y_repetir_una_no_duplica()
+    public void Una_tabla_de_puntos_mal_escrita_no_se_guarda()
     {
         var ruta = Path.Combine(Path.GetTempPath(), $"sycling-{Guid.NewGuid():N}.db");
         using (var bd = new BaseDatos(ruta))
-        {
-            bd.GuardarUci("X", [new("Uno", "A", 20)]);
-            bd.GuardarUci("X", [new("Uno", "A", 15)]);
-            bd.GuardarUci("Y", [new("Uno", "A", 5)]);
-            Assert.Equal(20, bd.RankingUci()[0].Puntos);
             Assert.Throws<DatosInvalidosException>(() => bd.GuardarTablaPuntos("mal escrito"));
-        }
         File.Delete(ruta);
     }
 }
